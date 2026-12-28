@@ -1,4 +1,5 @@
 """Einstellbare Bewertung für die Ausrüstungssuche."""
+from view.lang import tr
 from PyQt6.QtWidgets import (QDialog,QDoubleSpinBox,QGridLayout,QHBoxLayout,QVBoxLayout,QPushButton,QCheckBox)
 from PyQt6.QtWidgets import (QTabWidget,QWidget,QTableWidget,QTableWidgetItem,QHeaderView,
                              QAbstractItemView,QLineEdit,QComboBox)
@@ -7,21 +8,21 @@ from boni import Bonuses,GROUPS,TRIGGERS
 from view.widgets import label,Card
 from simulator import BUILDS,properties
 
-FIELDS={'str':'Stärke','dex':'Geschick','vit':'Vitalität','enr':'Energie',
-        'fire':'Feuerresistenz','cold':'Kälteresistenz','ltng':'Blitzresistenz','pois':'Giftresistenz',
-        'dps':'Schaden / s','fcr':'Zauberrate','hp':'Leben','mana':'Mana','resthp':'Restleben','restmana':'Restmana'}
+FIELDS={'str':tr('Stärke','Strength'),'dex':tr('Geschick','Dexterity'),'vit':tr('Vitalität','Vitality'),'enr':tr('Energie','Energy'),
+        'fire':tr('Feuerresistenz','Fire resistance'),'cold':tr('Kälteresistenz','Cold resistance'),'ltng':tr('Blitzresistenz','Lightning resistance'),'pois':tr('Giftresistenz','Poison resistance'),
+        'dps':tr('Schaden / s','Damage / s'),'fcr':tr('Zauberrate','Cast rate'),'hp':tr('Leben','Life'),'mana':'Mana','resthp':tr('Restleben','Life left'),'restmana':tr('Restmana','Mana left')}
 DEFAULT={'dps':1.0,'survive':True}
 
 
 class Editor(QDialog):
     def __init__(self,parent):
         super().__init__(parent)
-        self.setWindowTitle('Gewichtung der Ausrüstung')
+        self.setWindowTitle(tr('Gewichtung der Ausrüstung','Gear weights'))
         self.resize(1110,630)
         self.setStyleSheet('QDoubleSpinBox { background:#272124; border:1px solid #554941; border-radius:4px; padding:3px; }')
         layout=QVBoxLayout(self)
-        layout.addWidget(label('Gewichtung','titel'))
-        layout.addWidget(label('Punkte pro Einheit oder Skillstufe. Bei Schaden/s = 1 zählt Nova = 500 so viel wie 500 zusätzlicher Schaden/s je Stufe.','leise',wrap=True))
+        layout.addWidget(label(tr('Gewichtung','Weights'),'titel'))
+        layout.addWidget(label(tr('Punkte pro Einheit oder Skillstufe. Bei Schaden/s = 1 zählt Nova = 500 so viel wie 500 zusätzlicher Schaden/s je Stufe.','Points per unit or skill level. With DPS at 1 and Nova at 500, each extra Nova level is worth 500 DPS in the ranking.'),'leise',wrap=True))
         self.tabs=QTabWidget()
         self.tabs.setStyleSheet('''
             QTabWidget::pane {border: none; padding-top: 6px}
@@ -31,11 +32,11 @@ class Editor(QDialog):
         ''')
         layout.addWidget(self.tabs,1)
         basic=QWidget()
-        self.tabs.addTab(basic,'Attribute und Skills')
+        self.tabs.addTab(basic,tr('Attribute und Skills','Stats and skills'))
         grid=QHBoxLayout(basic)
         self.fields={}
         tree=parent.character
-        for page,title in enumerate(('Werte',*tree.tree.tabs)):
+        for page,title in enumerate((tr('Werte','Stats'),*tree.tree.tabs)):
             card=Card(title,padding=10,spacing=6)
             grid.addWidget(card,1)
             rows=QGridLayout()
@@ -53,18 +54,18 @@ class Editor(QDialog):
             card.body.addStretch()
         self.bonus_fields={}
         self.make_bonuses(parent)
-        self.survive=QCheckBox('Überleben hat Vorrang')
+        self.survive=QCheckBox(tr('Überleben hat Vorrang','Prioritize survival'))
         layout.addWidget(self.survive)
         actions=QHBoxLayout()
         layout.addLayout(actions)
-        reset=QPushButton('Standardwerte')
+        reset=QPushButton(tr('Standardwerte','Defaults'))
         reset.clicked.connect(lambda:self.fill(DEFAULT))
         actions.addWidget(reset)
         actions.addStretch()
-        cancel=QPushButton('Abbrechen')
+        cancel=QPushButton(tr('Abbrechen','Cancel'))
         cancel.clicked.connect(self.reject)
         actions.addWidget(cancel)
-        ok=QPushButton('Gewichtung übernehmen')
+        ok=QPushButton(tr('Gewichtung übernehmen','Apply weights'))
         ok.setProperty('art','haupt')
         ok.clicked.connect(self.accept)
         actions.addWidget(ok)
@@ -72,22 +73,22 @@ class Editor(QDialog):
 
     def make_bonuses(self,parent):
         page=QWidget()
-        self.tabs.addTab(page,'Waffen- und Ausrüstungsboni')
+        self.tabs.addTab(page,tr('Waffen- und Ausrüstungsboni','Weapon and gear bonuses'))
         layout=QVBoxLayout(page)
         controls=QHBoxLayout()
         layout.addLayout(controls)
         self.find=QLineEdit()
         self.find.setClearButtonEnabled(True)
-        self.find.setPlaceholderText('Bonus suchen, z. B. Blitz, Angriff, Aura, MF oder mana-kill')
+        self.find.setPlaceholderText(tr('Bonus suchen, z. B. Blitz, Angriff, Aura, MF oder mana-kill','Search bonuses, e.g. lightning, attack, aura, MF or mana-kill'))
         controls.addWidget(self.find,1)
         self.category=QComboBox()
-        self.category.addItems(['Alle Gruppen',*GROUPS,'Auren','Fremdfertigkeiten','Auslöser'])
+        self.category.addItems([tr('Alle Gruppen','All categories'),*GROUPS,tr('Auren','Auras'),tr('Fremdfertigkeiten','Off-class skills'),tr('Auslöser','Triggers')])
         controls.addWidget(self.category)
-        self.active=QCheckBox('Nur gewichtet')
+        self.active=QCheckBox(tr('Nur gewichtet','Weighted only'))
         controls.addWidget(self.active)
         self.table=QTableWidget(0,5)
         layout.addWidget(self.table,1)
-        self.table.setHorizontalHeaderLabels(['Gruppe','Eigenschaft','Angelegt','Vorschau','Punkte je Einheit'])
+        self.table.setHorizontalHeaderLabels([tr('Gruppe','Category'),tr('Eigenschaft','Property'),tr('Angelegt','Equipped'),tr('Vorschau','Preview'),tr('Punkte je Einheit','Points per unit')])
         self.table.verticalHeader().hide()
         self.table.verticalHeader().setDefaultSectionSize(38)
         self.table.setShowGrid(False)
@@ -110,12 +111,12 @@ class Editor(QDialog):
         codes.update(preview)
         codes.update(k[5:] for k in parent.weights if k.startswith('item:'))
         groups={name:dict(fields) for name,fields in GROUPS.items()}
-        for name in ('Auren','Fremdfertigkeiten','Auslöser'):
+        for name in (tr('Auren','Auras'),tr('Fremdfertigkeiten','Off-class skills'),tr('Auslöser','Triggers')):
             groups[name]={}
         for code in codes:
             kind,_,skill=code.partition(':')
             if kind in TRIGGERS:
-                group={'aura':'Auren','oskill':'Fremdfertigkeiten'}.get(kind,'Auslöser')
+                group={'aura':tr('Auren','Auras'),'oskill':tr('Fremdfertigkeiten','Off-class skills')}.get(kind,tr('Auslöser','Triggers'))
                 groups[group][code]=TRIGGERS[kind]+' · '+skill
         self.rows=[]
         self.table.setRowCount(sum(map(len,groups.values())))
@@ -139,7 +140,7 @@ class Editor(QDialog):
                 self.rows.append((group,(group+' '+title+' '+code).casefold(),spin))
         self.matches=label('','leise')
         layout.addWidget(self.matches)
-        layout.addWidget(label('Positive Werte bevorzugen einen Bonus, negative meiden ihn. Auren zählen je Stufe, Auslöser je Prozentpunkt. Die Gewichtung ändert die Rangfolge, der berechnete Zauberschaden bleibt davon unabhängig.','leise',wrap=True))
+        layout.addWidget(label(tr('Positive Werte bevorzugen einen Bonus, negative meiden ihn. Auren zählen je Stufe, Auslöser je Prozentpunkt. Die Gewichtung ändert die Rangfolge, der berechnete Zauberschaden bleibt davon unabhängig.','Positive weights favor a bonus. Negative weights penalize it. Auras count per level and triggers per percentage point. Weights change the ranking without changing spell damage.'),'leise',wrap=True))
         self.category.currentIndexChanged.connect(self.filter)
         self.find.textChanged.connect(self.filter)
         self.active.toggled.connect(self.filter)
@@ -154,7 +155,7 @@ class Editor(QDialog):
                      and all(t in text for t in terms))
             self.table.setRowHidden(row,not visible)
             found+=int(visible)
-        self.matches.setText(f'{found} von {len(self.rows)} Boni')
+        self.matches.setText(tr(f'{found} von {len(self.rows)} Boni',f'{found} of {len(self.rows)} bonuses'))
 
     def fill(self,values):
         for k,spin in (self.fields|self.bonus_fields).items():

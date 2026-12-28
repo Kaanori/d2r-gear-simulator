@@ -1,21 +1,78 @@
 # D2R Gear Simulator
 
-Lokaler Ausrüstungsvergleich für **Diablo II: Resurrected** mit deutscher Oberfläche. Wähle beim Start das ungemoddete Spiel oder eine installierte Mod wie [ReimaginedKaan5x](https://github.com/Kaanori/reimagined-kaan5x). Ausrüstung, Charakterwerte, Skillbalken und die Vorschau eines Itemwechsels stehen gemeinsam im Fenster.
+**English** · [Deutsch](README.de.md) · [Download ZIP](https://github.com/Kaanori/d2r-gear-simulator/archive/refs/heads/main.zip) · [Screenshot guide](#screenshot-guide)
 
-Das Programm liest Tabellen und Grafiken aus deiner eigenen Installation. Es startet das Spiel nicht, schreibt keine Spielstände und benötigt für die Simulation keinen Server. Im Repository liegen weder Spieldaten noch Charakterdateien.
+Compare gear for **Diablo II: Resurrected** with your character, skills and combat stats in one window. Preview an item swap or search for a full loadout based on your priorities. Choose Vanilla or a locally installed mod such as [ReimaginedKaan5x](https://github.com/Kaanori/reimagined-kaan5x).
 
-![Figurenübersicht mit Pfeilen zum Laden einer Figur, zur Buildwahl, zur Ausrüstung, zu den Skillstufen und Kampfwerten](docs/start.png)
+![Character screen with arrows pointing to Open save, build and target selection, equipment slots, skill levels and combat stats](docs/en/start.png)
 
-[Zur bebilderten Anleitung](#anleitung-in-bildern) · [Zum Download](https://github.com/Kaanori/d2r-gear-simulator/archive/refs/heads/main.zip)
+The simulator reads tables and artwork from your installation. It runs offline after setup, leaves saves untouched and never launches the game. The download includes no game files or character saves.
 
-## Start
+## Quick start
 
-1. Lade das [ZIP der aktuellen Version](https://github.com/Kaanori/d2r-gear-simulator/archive/refs/heads/main.zip) herunter und entpacke es.
-2. Installiere Python ab 3.10 mit Unterstützung für virtuelle Umgebungen. Für den optionalen Spielstandimport benötigst du außerdem Node.js mit npm.
-3. Starte unter Windows **start.bat** mit installiertem Python-Launcher `py`. Unter Linux öffne im entpackten Ordner ein Terminal und führe `sh start.sh` aus. Beim ersten Start werden die benötigten Pakete über das Internet installiert.
-4. Wähle den Installationsordner von Diablo II Resurrected, in dem das Verzeichnis `data` liegt. Wähle danach **Vanilla** oder eine Mod. Für einen abweichenden Pfad nutze **Anderer Mod-Ordner** und wähle den Ordner mit `data/global/excel`.
+1. [Download the latest ZIP](https://github.com/Kaanori/d2r-gear-simulator/archive/refs/heads/main.zip) and extract it.
+2. Install Python 3.10 or later with virtual environment support. For optional save import, install Node.js with npm as well.
+3. On Windows, run **start.bat** with the Python launcher `py` installed. On Linux, open a terminal in the extracted folder and run `sh start.sh`. The first run downloads dependencies.
+4. Choose the Diablo II Resurrected folder containing `data`. Select **Vanilla** or a detected mod. For a custom location, select **Other mod folder …** and choose the folder containing `data/global/excel`.
 
-### Alternative mit eigener Python-Umgebung
+English is the default. For German, run `start.bat --lang de` in Windows Command Prompt or `sh start.sh --lang de` on Linux. You can also set `D2R_LANG=de`.
+
+## Screenshot guide
+
+The examples use a level 90 NovaOrb theory build with ReimaginedKaan5x. Click any screenshot to enlarge it.
+
+### 1. Choose a character and target
+
+In the [character overview](docs/en/start.png), choose **NovaOrb** or **NovaES**, then **Single target** or **Group (6)**. To use your own character, first select the matching game or mod. Click **Open save** and select a trusted local copy of a version 105 `.d2s` file. A local Node.js process reads base stats, skill points and equipment from the first weapon set.
+
+### 2. Preview a new helm
+
+Select the helm slot, type **Griffon's** in the search box and select **Griffon's Eye**. Each skill bar shows allocated points in color and gear bonuses in a lighter shade. The numbers show the current level followed by the preview.
+
+![Search for a helm, select it, compare skill levels and DPS, then equip it in the simulator](docs/en/vergleich.png)
+
+**Why does damage fall with a faster cast rate?** Removing Tal Rasha’s helm breaks the full set bonus. Nova drops from level 31 to 29. Cast rate rises from 105% to 130%, but each cast still takes eight frames. The model predicts a loss of 3,979.71 DPS.
+
+Click **Equip in simulator** to accept the change for this session. To follow the next example, leave the helm in preview.
+
+### 3. Give skills and stats a weight
+
+Open **Weights → Stats and skills**. Set **Damage / s** to 1 and **Nova** to 500. The search now values one extra Nova level as highly as 500 extra DPS. With **Prioritize survival** enabled, the search favors builds that survive the ten-second fight.
+
+![Set the Nova and DPS weights, prioritize survival and apply weights](docs/en/gewichtung.png)
+
+### 4. Weigh weapon and gear bonuses
+
+Open **Weapon and gear bonuses** and search for **lightning**. In the first row, enemy lightning resistance reduction drops from 30% equipped to 20% in the preview. At 40 points per percentage point, that costs 400 score points. Negative weights penalize a property. Click **Apply weights**.
+
+![Filter lightning bonuses, compare Equipped and Preview, and set points per unit](docs/en/boni.png)
+
+### 5. Find gear and compare the result
+
+Click **Find best gear**. The search considers theoretical items even when you load a save. It uses a heuristic, so it can miss the best possible combination. The bottom line compares your starting gear with the suggestion.
+
+![Find best gear, inspect the suggested loadout, compare results and reset](docs/en/ergebnis.png)
+
+Here, DPS rises from **9,986 to 26,208.78** while **Life left** falls from **978.5 to 41.5**. To keep a larger safety margin, increase the weight for **Life left** and run the search again. **Reset** restores your starting gear in the simulator.
+
+## Compatibility and limits
+
+| Area | Coverage |
+| --- | --- |
+| Vanilla | Catalog, interface and search tested with a local Steam installation on Linux. Uses Vanilla rules for masteries, synergies, Energy Shield, attributes and Warmth. |
+| ReimaginedKaan5x | Also tested with a saved Sorceress, equipped items and socket contents. |
+| Other mods | Loose tables in the usual folder structure can override base tables. Custom formulas, classes, recipes or file formats may be incompatible. |
+| Game data | Supports static archives with `data/.build.config` and matching `.data` files, or loose tables in `data/global/excel`. Missing artwork uses a simplified display. Other archive formats and packed mods are unsupported. |
+| Platforms | Tested on Linux. Windows launcher included. Windows and Battle.net installations remain unverified. |
+| Builds | Sorceress with Nova, Frozen Orb or Energy Shield, a one-handed weapon and a shield. Theory builds start at level 90. Other classes are view-only. |
+
+The model simulates ten seconds at 25 frames per second against one or six enemies with 50% resistance. It assumes 80 incoming lightning damage per second and starting character resistances of −70. Frozen Orb hit counts are estimates.
+
+Mercenaries, charms, weapon swaps, random skill bonuses, special affixes and triggered effects have limited coverage. You can weight auras and triggers for ranking. Theoretical items use the first listed table value. Automatic recipe chains in the command-line planner cover selected Kaan5x recipes only.
+
+## Manual setup and tests
+
+In your own Python environment, run the following commands. Skip the npm step if you do not need save import.
 
 ```sh
 python -m pip install -r requirements.txt
@@ -23,67 +80,14 @@ npm ci --ignore-scripts
 python figur.py
 ```
 
-Der npm-Schritt ist nur zum Lesen von Spielständen nötig. Ohne Pfadauswahl startet das Programm auch direkt mit diesen Argumenten. Ersetze die Beispielpfade durch deine eigenen.
+To skip the folder picker, substitute your own paths below. The command-line planner uses German diagnostics.
 
 ```sh
-python figur.py --game "/Pfad/Diablo II Resurrected"
-python figur.py --game "/Pfad/Diablo II Resurrected" --mod "/Pfad/Mods/ReimaginedKaan5x"
-python planner.py --game "/Pfad/Diablo II Resurrected" --report
+python figur.py --game "/path/Diablo II Resurrected"
+python figur.py --game "/path/Diablo II Resurrected" --mod "/path/Mods/ReimaginedKaan5x"
+python planner.py --game "/path/Diablo II Resurrected" --report
 ```
 
-## Anleitung in Bildern
+Run `python -m unittest -v`. Set `D2R_GAME` to your game folder for integration tests. Optionally set `D2R_MOD` to the mod folder and `D2R_COPY` to a matching save copy. Tests without the required local inputs are skipped.
 
-Die fünf Screenshots zeigen die Theoriefigur NovaOrb auf Stufe 90 mit ReimaginedKaan5x. Klicke auf ein Bild, um es zu vergrößern.
-
-### 1. Figur und Ziel wählen
-
-Die Übersicht ganz oben zeigt die wichtigsten Bedienelemente. Wähle **NovaOrb** oder **NovaES** und anschließend **Einzelziel** oder **Gruppe**. Für eine eigene Figur öffnest du über **Spielstand öffnen** eine lokale Kopie einer D2R-Datei im Format `.d2s`, Version 105. Wähle zuvor die passende Datenquelle. Die App liest Grundwerte, Skillpunkte und die Ausrüstung des ersten Waffensatzes. Sie übergibt die Kopie ausschließlich an den lokalen Node-Prozess. Verwende nur vertrauenswürdige Dateien.
-
-### 2. Einen Helm vergleichen
-
-Klicke links auf den Helm und gib rechts **Griffon's** ein. Wähle **Griffon's Eye** aus. Links zeigen die farbigen Balken deine vergebenen Punkte und die hellen Abschnitte die Ausrüstungsboni. Der Pfeil zeigt den Wechsel von der bisherigen Stufe zur Vorschau.
-
-![Helm suchen und die Vorschau von Skillstufen und Schaden vor dem Anlegen lesen](docs/vergleich.png)
-
-**Warum sinkt der Schaden trotz höherer Zauberrate?** Mit dem Wechsel fehlt ein Teil von Tal Rashas Set. Nova fällt von Stufe 31 auf 29. Die Zauberrate steigt von 105 auf 130 %, bleibt aber bei acht Bildern pro Zauber. Der berechnete Schaden sinkt um 3.979,71 pro Sekunde. Erst **Im Simulator anlegen** übernimmt den Wechsel für diese Sitzung. Für das folgende Beispiel bleibt der Helm in der Vorschau.
-
-### 3. Fertigkeiten gewichten
-
-Öffne **Gewichtung**. Setze **Schaden / s** auf 1 und **Nova** auf 500. Eine zusätzliche Nova-Stufe bringt damit 500 Punkte für die Auswahl. Mit **Überleben hat Vorrang** bevorzugt die Suche zunächst Sets, mit denen die Figur die zehn Sekunden übersteht.
-
-![Gewichtung von Nova und Schaden pro Sekunde sowie Vorrang für Überleben](docs/gewichtung.png)
-
-Du kannst die Werte direkt übernehmen oder vorher im zweiten Reiter noch Ausrüstungsboni einstellen.
-
-### 4. Waffen- und Ausrüstungsboni auswählen
-
-Wechsle zu **Waffen- und Ausrüstungsboni** und suche nach **Blitz**. In der Zeile **Blitzresistenz des Gegners senken** stehen 30 % für das angelegte Set und 20 % für die Vorschau. Bei 40 Punkten je Prozentpunkt verliert der Helmwechsel in dieser Zeile 400 Wertungspunkte. Negative Gewichte sind ebenfalls möglich. Klicke auf **Gewichtung übernehmen**.
-
-![Filter für Blitzboni mit den Spalten Angelegt, Vorschau und Punkte je Einheit](docs/boni.png)
-
-### 5. Ausrüstung suchen und Ergebnis lesen
-
-Klicke auf **Beste Ausrüstung simulieren**. Die Suche prüft theoretisch mögliche Gegenstände, unabhängig von deinem Besitz. Sie ist heuristisch und garantiert kein globales Optimum. Unten steht der Vergleich mit deiner bisherigen Ausrüstung.
-
-![Vorschlag mit Schaltflächen für Gewichtung, Suche und Zurücksetzen sowie Ergebniszeile](docs/ergebnis.png)
-
-Im Beispiel steigt der Schaden von **9.986 auf 26.208,78 pro Sekunde**. Das Restleben sinkt von **978,5 auf 41,5**. Für mehr Reserve erhöhe das Gewicht von **Restleben** und starte die Suche erneut. **Zurücksetzen** stellt die Ausgangsausrüstung wieder her. Dein Spielstand bleibt unverändert.
-
-## Unterstützung und Grenzen
-
-| Bereich | Stand |
-| --- | --- |
-| Vanilla | Katalog, Oberfläche und Suche mit lokalem Steam-Archiv unter Linux getestet. Eigene Regeln für Beherrschung, Synergien, Energieschild, Attribute und Warmth. |
-| ReimaginedKaan5x | Zusätzlich mit einer gespeicherten Zauberin und dem Import von getragenen Items und Sockeln getestet. |
-| Andere Mods | Lose Tabellen im üblichen Ordneraufbau können die Basistabellen überschreiben. Abweichende Formeln, Klassen, Rezepte und Dateiformate können inkompatibel sein. |
-| Installation | Unterstützt statische Archive mit `data/.build.config` und passenden `.data`-Dateien oder bereits lokal verfügbare lose Tabellen in `data/global/excel`. Ohne lokale Grafiken gibt es eine vereinfachte Anzeige. Andere Archivformate und gepackte Moddateien werden nicht direkt gelesen. |
-| Plattformen | Linux getestet. Windows-Startskript enthalten, Windows und Battle.net nicht verifiziert. |
-| Simulation | Zauberin mit Nova, Frostsphäre oder Energieschild, Einhandwaffe und Schild. Theorieprofile auf Stufe 90. Andere Klassen haben eine Leseansicht. |
-
-Die Simulation nimmt zehn Sekunden, 25 Bilder/s, einen oder sechs Gegner mit 50 % Resistenz und 80 eingehenden Blitzschaden/s an. Sie schätzt die Trefferzahl der Frostsphäre. Eigene Widerstände beginnen bei −70. Die Schadenswerte sind Modellrechnungen. Söldner, Charms, Zweitwaffen, zufällige Fertigkeiten, Sonderaffixe und ausgelöste Effekte sind nicht vollständig berechnet. Auren und Auslöser lassen sich als Auswahlkriterien gewichten. Der theoretische Vergleich verwendet jeweils den ersten Tabellenwert. Automatische Rezeptketten im Kommandozeilenplaner sind auf die unterstützten Kaan5x-Rezepte beschränkt.
-
-## Tests
-
-`python -m unittest -v` führt die Tests aus. Für lokale Integrationstests setze `D2R_GAME` auf den Spielordner. Setze optional `D2R_MOD` auf den Mod-Ordner und `D2R_COPY` auf eine passende Spielstandkopie. Ohne diese Angaben werden die betreffenden Tests übersprungen.
-
-Die Oberfläche nutzt PyQt6. Der optionale Spielstandimport verwendet [@d2runewizard/d2s](https://www.npmjs.com/package/@d2runewizard/d2s) mit einer lokalen Anpassung für Fundortdaten. Dies ist ein unabhängiges Fanprojekt.
+This independent fan project uses PyQt6 and an optional [@d2runewizard/d2s](https://www.npmjs.com/package/@d2runewizard/d2s) reader with a local adjustment for item origin data.

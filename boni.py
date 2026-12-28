@@ -1,52 +1,53 @@
 """Itemwerte für die Rangfolge. Keine zusätzlichen Schadensannahmen."""
+from view.lang import tr
 from collections import Counter
 import re
 from simulator import properties, LEVEL, num
 
 GROUPS={
-'Waffen':{
- 'base-min':'Waffe · Grundschaden min.', 'base-max':'Waffe · Grundschaden max.',
- 'swing':'Angriffsgeschwindigkeit % (IAS)','dmg%':'Erhöhter Schaden % (ED)',
- 'dmg-min':'Zusatzschaden min.','dmg-max':'Zusatzschaden max.',
- 'att':'Angriffswert (AR)','att%':'Angriffswert %','dmg-demon':'Schaden gegen Dämonen %',
- 'dmg-undead':'Schaden gegen Untote %','crush':'Vernichtender Schlag % (CB)',
- 'deadly':'Todesschlag % (DS)','openwounds':'Offene Wunden %','pierce':'Durchbohren %',
- 'ignore-ac':'Zielverteidigung ignorieren','reduce-ac':'Zielverteidigung senken %',
- 'slow':'Gegner verlangsamen %','knock':'Rückstoß','noheal':'Monsterheilung verhindern',
- 'freeze':'Ziel einfrieren','lifesteal':'Lebensabsaugung %','manasteal':'Manaabsaugung %'},
-'Zauber und Elemente':{
- 'allskills':'Alle Fertigkeiten','sor':'Alle Zauberinnenfertigkeiten','fireskill':'Feuerfertigkeiten',
- 'coldskill':'Kältefertigkeiten','lightningskill':'Blitzfertigkeiten',
- 'pierce-dmg':'Physische Resistenz des Gegners senken %'},
-'Schutz':{
- 'base-ac':'Basisverteidigung min.','ac':'Zusätzliche Verteidigung','ac%':'Verbesserte Verteidigung %',
- 'ac-miss':'Verteidigung gegen Geschosse','ac-hth':'Verteidigung im Nahkampf',
- 'block':'Blockchance %','blockrate':'Blockgeschwindigkeit % (FBR)',
- 'balance':'Treffererholung % (FHR)','red-dmg':'Physische Schadensreduktion',
- 'red-dmg%':'Physische Schadensreduktion %','red-mag':'Magieschaden reduziert',
- 'res-mag':'Magieresistenz %','nofreeze':'Einfrieren unmöglich','half-freeze':'Halbe Erstarrungsdauer',
- 'res-pois-len':'Giftdauer reduziert %','thorns':'Schaden an Angreifern'},
-'Versorgung und Fund':{
- 'regen':'Leben auffüllen','regen-mana':'Manaregeneration %','mana-kill':'Mana pro Kill',
- 'heal-kill':'Leben pro Kill','hp%':'Maximales Leben %','mana%':'Maximales Mana %',
- 'dmg-to-mana':'Schaden zu Mana %','move':'Schneller gehen und rennen % (FRW)',
- 'mag%':'Magiefund % (Magic Find, MF)','gold%':'Goldfund % (GF)','addxp':'Erfahrung %',
- 'cheap':'Händlerpreise reduziert %','indestruct':'Unzerstörbar','light':'Lichtradius'},
+tr('Waffen','Weapons'):{
+ 'base-min':tr('Waffe · Grundschaden min.','Weapon · Minimum base damage'), 'base-max':tr('Waffe · Grundschaden max.','Weapon · Maximum base damage'),
+ 'swing':tr('Angriffsgeschwindigkeit % (IAS)','Increased attack speed % (IAS)'),'dmg%':tr('Erhöhter Schaden % (ED)','Enhanced damage % (ED)'),
+ 'dmg-min':tr('Zusatzschaden min.','Added minimum damage'),'dmg-max':tr('Zusatzschaden max.','Added maximum damage'),
+ 'att':tr('Angriffswert (AR)','Attack rating (AR)'),'att%':tr('Angriffswert %','Attack rating %'),'dmg-demon':tr('Schaden gegen Dämonen %','Damage to demons %'),
+ 'dmg-undead':tr('Schaden gegen Untote %','Damage to undead %'),'crush':tr('Vernichtender Schlag % (CB)','Crushing blow % (CB)'),
+ 'deadly':tr('Todesschlag % (DS)','Deadly strike % (DS)'),'openwounds':tr('Offene Wunden %','Open wounds %'),'pierce':tr('Durchbohren %','Pierce %'),
+ 'ignore-ac':tr('Zielverteidigung ignorieren','Ignore target defense'),'reduce-ac':tr('Zielverteidigung senken %','Reduce target defense %'),
+ 'slow':tr('Gegner verlangsamen %','Slow target %'),'knock':tr('Rückstoß','Knockback'),'noheal':tr('Monsterheilung verhindern','Prevent monster heal'),
+ 'freeze':tr('Ziel einfrieren','Freeze target'),'lifesteal':tr('Lebensabsaugung %','Life stolen per hit %'),'manasteal':tr('Manaabsaugung %','Mana stolen per hit %')},
+tr('Zauber und Elemente','Spells and elements'):{
+ 'allskills':tr('Alle Fertigkeiten','All skills'),'sor':tr('Alle Zauberinnenfertigkeiten','All Sorceress skills'),'fireskill':tr('Feuerfertigkeiten','Fire skills'),
+ 'coldskill':tr('Kältefertigkeiten','Cold skills'),'lightningskill':tr('Blitzfertigkeiten','Lightning skills'),
+ 'pierce-dmg':tr('Physische Resistenz des Gegners senken %','Reduce enemy physical resistance %')},
+tr('Schutz','Defense'):{
+ 'base-ac':tr('Basisverteidigung min.','Minimum base defense'),'ac':tr('Zusätzliche Verteidigung','Added defense'),'ac%':tr('Verbesserte Verteidigung %','Enhanced defense %'),
+ 'ac-miss':tr('Verteidigung gegen Geschosse','Defense vs. missiles'),'ac-hth':tr('Verteidigung im Nahkampf','Defense vs. melee'),
+ 'block':tr('Blockchance %','Chance to block %'),'blockrate':tr('Blockgeschwindigkeit % (FBR)','Faster block rate % (FBR)'),
+ 'balance':tr('Treffererholung % (FHR)','Faster hit recovery % (FHR)'),'red-dmg':tr('Physische Schadensreduktion','Physical damage reduction'),
+ 'red-dmg%':tr('Physische Schadensreduktion %','Physical damage reduction %'),'red-mag':tr('Magieschaden reduziert','Magic damage reduced'),
+ 'res-mag':tr('Magieresistenz %','Magic resistance %'),'nofreeze':tr('Einfrieren unmöglich','Cannot be frozen'),'half-freeze':tr('Halbe Erstarrungsdauer','Half freeze duration'),
+ 'res-pois-len':tr('Giftdauer reduziert %','Poison length reduced %'),'thorns':tr('Schaden an Angreifern','Attacker takes damage')},
+tr('Versorgung und Fund','Sustain and loot'):{
+ 'regen':tr('Leben auffüllen','Replenish life'),'regen-mana':tr('Manaregeneration %','Mana regeneration %'),'mana-kill':tr('Mana pro Kill','Mana per kill'),
+ 'heal-kill':tr('Leben pro Kill','Life per kill'),'hp%':tr('Maximales Leben %','Maximum life %'),'mana%':tr('Maximales Mana %','Maximum mana %'),
+ 'dmg-to-mana':tr('Schaden zu Mana %','Damage taken goes to mana %'),'move':tr('Schneller gehen und rennen % (FRW)','Faster run/walk % (FRW)'),
+ 'mag%':tr('Magiefund % (Magic Find, MF)','Magic find % (MF)'),'gold%':tr('Goldfund % (GF)','Gold find % (GF)'),'addxp':tr('Erfahrung %','Experience %'),
+ 'cheap':tr('Händlerpreise reduziert %','Reduced vendor prices %'),'indestruct':tr('Unzerstörbar','Indestructible'),'light':tr('Lichtradius','Light radius')},
 }
-for element,title in [('fire','Feuer'),('ltng','Blitz'),('cold','Kälte'),('pois','Gift'),('mag','Magie')]:
-    group=GROUPS['Zauber und Elemente']
-    group['extra-'+element]=title+'schaden der Fertigkeiten %'
-    group['pierce-'+element]=title+'resistenz des Gegners senken %'
+for element,title in [('fire',tr('Feuer','Fire')),('ltng',tr('Blitz','Lightning')),('cold',tr('Kälte','Cold')),('pois',tr('Gift','Poison')),('mag',tr('Magie','Magic'))]:
+    group=GROUPS[tr('Zauber und Elemente','Spells and elements')]
+    group['extra-'+element]=title+tr('schaden der Fertigkeiten %',' skill damage %')
+    group['pierce-'+element]=title+tr('resistenz des Gegners senken %',' resistance reduction vs. enemies %')
     if element!='pois':
-        group['dmg-'+element]=title+'schaden der Waffe Ø'
-        GROUPS['Schutz']['abs-'+element]=title+'absorption'
-        GROUPS['Schutz']['abs-'+element+'%']=title+'absorption %'
+        group['dmg-'+element]=title+tr('schaden der Waffe Ø',' weapon damage (average)')
+        GROUPS[tr('Schutz','Defense')]['abs-'+element]=title+tr('absorption',' absorption')
+        GROUPS[tr('Schutz','Defense')]['abs-'+element+'%']=title+tr('absorption %',' absorption %')
     if element!='mag':
-        GROUPS['Schutz']['res-'+element+'-max']='Max. '+title+'resistenz %'
+        GROUPS[tr('Schutz','Defense')]['res-'+element+'-max']='Max. '+title+tr('resistenz %',' resistance %')
 
 STATIC={k for group in GROUPS.values() for k in group}
-TRIGGERS={'aura':'Aura','oskill':'Fremdfertigkeit','hit-skill':'Bei Treffer %','gethit-skill':'Bei erlittenem Treffer %',
-          'att-skill':'Bei Angriff %','kill-skill':'Bei Kill %','death-skill':'Bei Tod %','levelup-skill':'Bei Stufenaufstieg %'}
+TRIGGERS={'aura':'Aura','oskill':tr('Fremdfertigkeit','Off-class skill'),'hit-skill':tr('Bei Treffer %','On striking %'),'gethit-skill':tr('Bei erlittenem Treffer %','When struck %'),
+          'att-skill':tr('Bei Angriff %','On attack %'),'kill-skill':tr('Bei Kill %','On kill %'),'death-skill':tr('Bei Tod %','On death %'),'levelup-skill':tr('Bei Stufenaufstieg %','On level up %')}
 SAVED={16:'ac%',17:'dmg%',19:'att',20:'block',21:'dmg-min',22:'dmg-max',27:'regen-mana',
        31:'ac',32:'ac-miss',33:'ac-hth',34:'red-dmg',35:'red-mag',36:'red-dmg%',37:'res-mag',
        40:'res-fire-max',42:'res-ltng-max',44:'res-cold-max',46:'res-pois-max',60:'lifesteal',

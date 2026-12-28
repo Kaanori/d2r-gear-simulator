@@ -13,3 +13,6 @@
 
 !/docs/
 !/docs/*.png
+!/README.de.md
+!/docs/en/
+!/docs/en/*.png

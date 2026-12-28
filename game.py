@@ -1,4 +1,5 @@
 """Read local D2R resources, with an optional loose mod overlay."""
+from view.lang import tr
 import csv
 import io
 from pathlib import Path
@@ -15,10 +16,10 @@ class Game:
             candidates=[path,path/(path.name+'.mpq'),path.parent.parent.parent]
             self.mod=next((x for x in candidates if (x/'data/global/excel').is_dir()),None)
             if not self.mod:
-                raise ValueError('Mod-Ordner mit data/global/excel auswählen.')
+                raise ValueError(tr('Mod-Ordner mit data/global/excel auswählen.','Choose a mod folder containing data/global/excel.'))
         if not self.archive and not (self.root/'data/global/excel/skills.txt').is_file() and not self.mod:
-            raise ValueError('Kein statisches data-Archiv oder data/global/excel gefunden.')
-        self.name=self.mod.stem if self.mod else ('Vanilla' if self.archive else 'Lokale Tabellen')
+            raise ValueError(tr('Kein statisches data-Archiv oder data/global/excel gefunden.','No static game archive or data/global/excel folder found.'))
+        self.name=self.mod.stem if self.mod else ('Vanilla' if self.archive else tr('Lokale Tabellen','Local tables'))
 
     def read(self,name):
         if self.mod:

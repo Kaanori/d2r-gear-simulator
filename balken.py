@@ -1,4 +1,5 @@
 """Direkter Vergleich vergebener und zusätzlicher Stufen."""
+from view.lang import tr
 from PyQt6.QtCore import QRectF, Qt
 from PyQt6.QtWidgets import QWidget
 from PyQt6.QtGui import QPainter,QColor
@@ -10,7 +11,7 @@ class Bars(QWidget):
         super().__init__()
         self.groups={}
         self.setMinimumHeight(232)
-        self.setToolTip('Farbe = vergebene Punkte · Hell = Ausrüstung · Zahlen = bisher → Vorschau')
+        self.setToolTip(tr('Farbe = vergebene Punkte · Hell = Ausrüstung · Zahlen = bisher → Vorschau','Color = allocated points · Light = gear · Numbers = current → preview'))
 
     def compare(self,tree,points,old,new):
         self.groups={i:[] for i in (2,3,1)}
@@ -43,7 +44,7 @@ class Bars(QWidget):
             p.drawText(QRectF(x,y,width,height),align|Qt.AlignmentFlag.AlignVCenter,
                        p.fontMetrics().elidedText(s,Qt.TextElideMode.ElideRight,int(width)))
         txt(14,5,120,26,'Skills','#6ce7bc',19)
-        txt(130,5,w-144,26,f'{self.spent} Punkte','#afccc1',14,True)
+        txt(130,5,w-144,26,tr(f'{self.spent} Punkte',f'{self.spent} points'),'#afccc1',14,True)
         groups=[k for k,v in self.groups.items() if v]
         cols=[[],[]]
         for k in sorted(groups,key=lambda k:-len(self.groups[k])):
@@ -68,5 +69,5 @@ class Bars(QWidget):
                     for length,c in [(width,'#31403c'),(width*b/top,'#d7f6eb'),(width*n/top,color)]:
                         p.fillRect(QRectF(x,y+step-4,length,3),QColor(c))
                     y+=step
-        txt(14,h-24,w-28,21,'Farbe = vergeben    ·    Hell = Ausrüstung    ·    Bisher → Vorschau','#a8c6ba',12)
+        txt(14,h-24,w-28,21,tr('Farbe = vergeben    ·    Hell = Ausrüstung    ·    Bisher → Vorschau','Color = allocated    ·    Light = gear    ·    Current → preview'),'#a8c6ba',12)
         p.end()

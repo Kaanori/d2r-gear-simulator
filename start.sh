@@ -8,6 +8,6 @@ if ! .venv/bin/python -c 'import PyQt6.QtWidgets' 2>/dev/null; then
     .venv/bin/python -m pip install -r requirements.txt
 fi
 if command -v npm >/dev/null && [ ! -d node_modules/@d2runewizard/d2s ]; then
-    npm ci --ignore-scripts --no-audit --no-fund || echo 'Spielstandimport nicht installiert.'
+    npm ci --ignore-scripts --no-audit --no-fund || echo 'Save import was not installed. (Spielstandimport nicht installiert.)'
 fi
 exec .venv/bin/python figur.py "$@"

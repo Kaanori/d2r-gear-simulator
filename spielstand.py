@@ -1,4 +1,5 @@
 """Liest eine ausgewählte lokale Kopie über das optionale d2s-Paket."""
+from view.lang import tr, GERMAN
 import json
 import re
 import subprocess
@@ -17,18 +18,18 @@ STAT={0:'str',1:'enr',2:'dex',3:'vit',7:'hp',9:'mana',27:'regen-mana',39:'res-fi
 def read(path,game):
     path=Path(path)
     if path.suffix.lower()!='.d2s' or not path.is_file() or path.stat().st_size>4_000_000:
-        raise ValueError('Eine .d2s-Kopie bis 4 MB auswählen.')
+        raise ValueError(tr('Eine .d2s-Kopie bis 4 MB auswählen.','Choose a .d2s copy up to 4 MB.'))
     node=shutil.which('node')
     if not node or not Path(__file__).with_name('node_modules').joinpath('@d2runewizard','d2s').is_dir():
-        raise ValueError('Für Spielstände Node.js installieren und im Projekt npm ci --ignore-scripts ausführen.')
-    request=dict(save=base64.b64encode(path.read_bytes()).decode(),tables=game.save_tables())
+        raise ValueError(tr('Für Spielstände Node.js installieren und im Projekt npm ci --ignore-scripts ausführen.','Install Node.js and run npm ci --ignore-scripts in the project folder to load saves.'))
+    request=dict(german=GERMAN,save=base64.b64encode(path.read_bytes()).decode(),tables=game.save_tables())
     run=subprocess.run([node,str(Path(__file__).with_name('lesen.cjs'))],
                        input=json.dumps(request).encode(),capture_output=True,timeout=20)
     if run.returncode:
         raise ValueError(run.stderr.decode(errors='replace')[:240])
     p=json.loads(run.stdout)
     if len(p['points'])!=30 or p['kind'] not in range(8) or not 1<=p['level']<=99:
-        raise ValueError('Unbekannte Klasse oder Fertigkeiten.')
+        raise ValueError(tr('Unbekannte Klasse oder Fertigkeiten.','Unknown class or skills.'))
     a=p['attrs']
     p['base']={k:a[v] for k,v in zip(('str','dex','vit','enr'),('strength','dexterity','vitality','energy'))}
     return p
@@ -43,7 +44,7 @@ def equipment(p,model,positions):
         uid='save:'+str(index)
         s=Counter()
         if obj is None:
-            result[uid]=(positions[index],s,{'name':'Leer'},Counter(),[],dict(base='',level=0,str=0,dex=0))
+            result[uid]=(positions[index],s,{'name':tr('Leer','Empty')},Counter(),[],dict(base='',level=0,str=0,dex=0))
             continue
         base=obj['base']
         b=model.base[base][1]

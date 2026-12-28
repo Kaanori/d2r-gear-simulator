@@ -10,6 +10,6 @@ if not errorlevel 1 if not exist "node_modules\@d2runewizard\d2s" call npm.cmd c
 .venv\Scripts\python.exe figur.py %*
 if not errorlevel 1 exit /b 0
 :error
-echo Python 3.10+ und PyQt6 pruefen.
+echo Check Python 3.10+ and PyQt6. (Python 3.10+ und PyQt6 pruefen.)
 pause
 exit /b 1

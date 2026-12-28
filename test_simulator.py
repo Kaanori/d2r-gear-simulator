@@ -43,6 +43,15 @@ class Installed(unittest.TestCase):
         self.w.build.setCurrentIndex(0)
         self.w.target.setCurrentIndex(0)
 
+    def test_language(self):
+        from gewichtung import Editor
+        de=os.getenv("D2R_LANG")=="de"
+        self.assertEqual(self.w.open_button.text(),"Spielstand öffnen" if de else "Open save")
+        self.assertEqual(self.w.suggest.text(),"Beste Ausrüstung simulieren" if de else "Find best gear")
+        editor=Editor(self.w)
+        self.addCleanup(editor.close)
+        self.assertEqual(editor.tabs.tabText(1),"Waffen- und Ausrüstungsboni" if de else "Weapon and gear bonuses")
+
     def test_slots(self):
         self.assertEqual(len(self.w.gear),10)
         self.assertEqual(len(self.w.character.keys),30)
