@@ -1,0 +1,12 @@
+*
+!/.gitignore
+!/*.py
+!/*.cjs
+!/view/
+!/view/*.py
+!/README.md
+!/requirements.txt
+!/package.json
+!/package-lock.json
+!/start.bat
+!/start.sh

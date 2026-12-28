@@ -1,0 +1,161 @@
+"""Itemwerte für die Rangfolge. Keine zusätzlichen Schadensannahmen."""
+from collections import Counter
+import re
+from simulator import properties, LEVEL, num
+
+GROUPS={
+'Waffen':{
+ 'base-min':'Waffe · Grundschaden min.', 'base-max':'Waffe · Grundschaden max.',
+ 'swing':'Angriffsgeschwindigkeit % (IAS)','dmg%':'Erhöhter Schaden % (ED)',
+ 'dmg-min':'Zusatzschaden min.','dmg-max':'Zusatzschaden max.',
+ 'att':'Angriffswert (AR)','att%':'Angriffswert %','dmg-demon':'Schaden gegen Dämonen %',
+ 'dmg-undead':'Schaden gegen Untote %','crush':'Vernichtender Schlag % (CB)',
+ 'deadly':'Todesschlag % (DS)','openwounds':'Offene Wunden %','pierce':'Durchbohren %',
+ 'ignore-ac':'Zielverteidigung ignorieren','reduce-ac':'Zielverteidigung senken %',
+ 'slow':'Gegner verlangsamen %','knock':'Rückstoß','noheal':'Monsterheilung verhindern',
+ 'freeze':'Ziel einfrieren','lifesteal':'Lebensabsaugung %','manasteal':'Manaabsaugung %'},
+'Zauber und Elemente':{
+ 'allskills':'Alle Fertigkeiten','sor':'Alle Zauberinnenfertigkeiten','fireskill':'Feuerfertigkeiten',
+ 'coldskill':'Kältefertigkeiten','lightningskill':'Blitzfertigkeiten',
+ 'pierce-dmg':'Physische Resistenz des Gegners senken %'},
+'Schutz':{
+ 'base-ac':'Basisverteidigung min.','ac':'Zusätzliche Verteidigung','ac%':'Verbesserte Verteidigung %',
+ 'ac-miss':'Verteidigung gegen Geschosse','ac-hth':'Verteidigung im Nahkampf',
+ 'block':'Blockchance %','blockrate':'Blockgeschwindigkeit % (FBR)',
+ 'balance':'Treffererholung % (FHR)','red-dmg':'Physische Schadensreduktion',
+ 'red-dmg%':'Physische Schadensreduktion %','red-mag':'Magieschaden reduziert',
+ 'res-mag':'Magieresistenz %','nofreeze':'Einfrieren unmöglich','half-freeze':'Halbe Erstarrungsdauer',
+ 'res-pois-len':'Giftdauer reduziert %','thorns':'Schaden an Angreifern'},
+'Versorgung und Fund':{
+ 'regen':'Leben auffüllen','regen-mana':'Manaregeneration %','mana-kill':'Mana pro Kill',
+ 'heal-kill':'Leben pro Kill','hp%':'Maximales Leben %','mana%':'Maximales Mana %',
+ 'dmg-to-mana':'Schaden zu Mana %','move':'Schneller gehen und rennen % (FRW)',
+ 'mag%':'Magiefund % (Magic Find, MF)','gold%':'Goldfund % (GF)','addxp':'Erfahrung %',
+ 'cheap':'Händlerpreise reduziert %','indestruct':'Unzerstörbar','light':'Lichtradius'},
+}
+for element,title in [('fire','Feuer'),('ltng','Blitz'),('cold','Kälte'),('pois','Gift'),('mag','Magie')]:
+    group=GROUPS['Zauber und Elemente']
+    group['extra-'+element]=title+'schaden der Fertigkeiten %'
+    group['pierce-'+element]=title+'resistenz des Gegners senken %'
+    if element!='pois':
+        group['dmg-'+element]=title+'schaden der Waffe Ø'
+        GROUPS['Schutz']['abs-'+element]=title+'absorption'
+        GROUPS['Schutz']['abs-'+element+'%']=title+'absorption %'
+    if element!='mag':
+        GROUPS['Schutz']['res-'+element+'-max']='Max. '+title+'resistenz %'
+
+STATIC={k for group in GROUPS.values() for k in group}
+TRIGGERS={'aura':'Aura','oskill':'Fremdfertigkeit','hit-skill':'Bei Treffer %','gethit-skill':'Bei erlittenem Treffer %',
+          'att-skill':'Bei Angriff %','kill-skill':'Bei Kill %','death-skill':'Bei Tod %','levelup-skill':'Bei Stufenaufstieg %'}
+SAVED={16:'ac%',17:'dmg%',19:'att',20:'block',21:'dmg-min',22:'dmg-max',27:'regen-mana',
+       31:'ac',32:'ac-miss',33:'ac-hth',34:'red-dmg',35:'red-mag',36:'red-dmg%',37:'res-mag',
+       40:'res-fire-max',42:'res-ltng-max',44:'res-cold-max',46:'res-pois-max',60:'lifesteal',
+       62:'manasteal',74:'regen',76:'hp%',77:'mana%',78:'thorns',79:'gold%',80:'mag%',81:'knock',
+       85:'addxp',86:'heal-kill',87:'cheap',89:'light',93:'swing',96:'move',99:'balance',
+       102:'blockrate',110:'res-pois-len',114:'dmg-to-mana',115:'ignore-ac',116:'reduce-ac',117:'noheal',
+       118:'half-freeze',119:'att%',121:'dmg-demon',122:'dmg-undead',127:'allskills',134:'freeze',
+       135:'openwounds',136:'crush',138:'mana-kill',141:'deadly',142:'abs-fire%',143:'abs-fire',
+       144:'abs-ltng%',145:'abs-ltng',146:'abs-mag%',147:'abs-mag',148:'abs-cold%',149:'abs-cold',
+       150:'slow',152:'indestruct',153:'nofreeze',156:'pierce',329:'extra-fire',330:'extra-ltng',
+       331:'extra-cold',332:'extra-pois',333:'pierce-fire',334:'pierce-ltng',335:'pierce-cold',
+       336:'pierce-pois',357:'extra-mag',358:'pierce-mag',366:'pierce-dmg'}
+PER_LEVEL={218:'dmg-max',219:'dmg%',234:'abs-cold',235:'abs-fire',236:'abs-ltng',239:'gold%',
+           240:'mag%',243:'dmg-demon',244:'dmg-undead',248:'openwounds',250:'deadly'}
+EVENT={195:'att-skill',196:'kill-skill',197:'death-skill',198:'hit-skill',199:'levelup-skill',201:'gethit-skill'}
+MULTI={k:[k.split('-')[0]+'-'+e for e in ('fire','ltng','cold','pois')] for k in ('extra-elem','pierce-elem')}
+MULTI['abs-all%']=['abs-'+e+'%' for e in ('fire','ltng','cold','mag')]
+MULTI['res-all-max']=['res-'+e+'-max' for e in ('fire','ltng','cold','pois')]
+
+
+class Bonuses:
+    def __init__(self,model):
+        self.model=model
+        self.level=model.profile['level'] if model.profile else LEVEL
+        self.names={r['*id']:r['skill'] for k,r in model.data.items() if k.startswith('skills:') and '*id' in r and 'skill' in r}
+
+    def row(self,r,prefix=''):
+        result=Counter()
+        for _,code,param,lo,hi in properties(r,prefix):
+            if code.endswith('/lvl'):
+                code={'dmg/lvl':'dmg-max'}.get(code,code[:-4])
+                if code in STATIC and param.lstrip('-').isdigit():
+                    result[code]+=self.level*int(param)//8
+                continue
+            if not lo.lstrip('-').isdigit():
+                continue
+            a=int(lo)
+            b=int(hi) if hi.lstrip('-').isdigit() else a
+            if code in TRIGGERS:
+                result[code+':'+self.names.get(param,param)]+=a
+                continue
+            if code in ('dmg-fire','dmg-cold','dmg-ltng','dmg-mag','dmg-elem'):
+                for element in (('fire','cold','ltng') if code=='dmg-elem' else [code[4:]]):
+                    result['dmg-'+element]+=(a+b)/2
+                continue
+            if code=='dmg-norm':
+                result['dmg-min']+=a
+                result['dmg-max']+=b
+                continue
+            if code in ('cold-min','cold-max','fire-min','fire-max','ltng-min','ltng-max'):
+                result['dmg-'+code.split('-')[0]]+=a/2
+                continue
+            if code=='skilltab':
+                code={'3':'fireskill','4':'lightningskill','5':'coldskill'}.get(param,code)
+            if re.fullmatch('(swing|move|block|balance)[123]',code):
+                code='blockrate' if code.startswith('block') else code[:-1]
+            for k in MULTI.get(code,[code]):
+                if k in STATIC:
+                    result[k]+=a if self.model.roll=='min' else b
+        return result
+
+    def saved(self,obj):
+        result=Counter()
+        for number,values in obj['mods']:
+            if not values:
+                continue
+            if number in SAVED:
+                result[SAVED[number]]+=values[0]
+            elif number in PER_LEVEL:
+                result[PER_LEVEL[number]]+=values[0]*self.level//8
+            elif number in (48,50,52,54):
+                result[{48:'dmg-fire',50:'dmg-ltng',52:'dmg-mag',54:'dmg-cold'}[number]]+=sum(values[:2])/2
+            elif number==83 and values[0]==1:
+                result['sor']+=values[-1]
+            elif number==188 and values[1]==1 and values[0] in range(3):
+                result[('fireskill','lightningskill','coldskill')[values[0]]]+=values[-1]
+            elif number==126 and values[0] in (1,2,4):
+                result[{1:'fireskill',2:'lightningskill',4:'coldskill'}[values[0]]]+=values[-1]
+            elif number in (151,97):
+                code='aura' if number==151 else 'oskill'
+                result[code+':'+self.names.get(str(values[0]),str(values[0]))]+=values[-1]
+            elif number in EVENT and len(values)==3:
+                result[EVENT[number]+':'+self.names.get(str(values[1]),str(values[1]))]+=values[2]
+        return result
+
+    def item(self,item):
+        slot,_,r,_,steps,meta=item
+        if not meta['base']:
+            return Counter()
+        base=self.model.base[meta['base']][1]
+        if 'source' in r:
+            out=self.saved(r['source'])
+        else:
+            out=self.row(r,'t1' if '*rune name' in r else '')
+            if steps and isinstance(steps[-1][2],list) and steps[-1][0]==meta['base']:
+                prefix=['weaponmod','helmmod','shieldmod'][num(base,'gemapplytype')]
+                for gem in steps[-1][2]:
+                    out.update(self.row(self.model.data['gems:'+gem],prefix))
+        if slot=='weapon':
+            out['base-min']=num(base,'mindam')
+            out['base-max']=num(base,'maxdam')
+        else:
+            out['base-ac']=num(base,'minac')
+        return out
+
+    def total(self,items):
+        bonuses=Counter()
+        for item in items:
+            bonuses.update(self.item(item))
+        for row,prefix in self.model.set_rows(items):
+            bonuses.update(self.row(row,prefix))
+        return bonuses
