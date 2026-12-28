@@ -10,3 +10,6 @@
 !/package-lock.json
 !/start.bat
 !/start.sh
+
+!/docs/
+!/docs/*.png

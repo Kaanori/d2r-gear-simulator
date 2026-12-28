@@ -4,6 +4,10 @@ Lokaler Ausrüstungsvergleich für **Diablo II: Resurrected** mit deutscher Ober
 
 Das Programm liest Tabellen und Grafiken aus deiner eigenen Installation. Es startet das Spiel nicht, schreibt keine Spielstände und benötigt für die Simulation keinen Server. Im Repository liegen weder Spieldaten noch Charakterdateien.
 
+![Figurenübersicht mit Pfeilen zum Laden einer Figur, zur Buildwahl, zur Ausrüstung, zu den Skillstufen und Kampfwerten](docs/start.png)
+
+[Zur bebilderten Anleitung](#anleitung-in-bildern) · [Zum Download](https://github.com/Kaanori/d2r-gear-simulator/archive/refs/heads/main.zip)
+
 ## Start
 
 1. Lade das [ZIP der aktuellen Version](https://github.com/Kaanori/d2r-gear-simulator/archive/refs/heads/main.zip) herunter und entpacke es.
@@ -27,14 +31,43 @@ python figur.py --game "/Pfad/Diablo II Resurrected" --mod "/Pfad/Mods/Reimagine
 python planner.py --game "/Pfad/Diablo II Resurrected" --report
 ```
 
-## Ausrüstung vergleichen
+## Anleitung in Bildern
 
-- Klicke einen der zehn Plätze an. Suche nach Name, Basis, Rune oder ID. Die Charaktertafel zeigt die Vorschau. Unter den bisherigen Kampfwerten erscheint die Differenz.
-- Farbige Abschnitte der Skillbalken zeigen vergebene Punkte, helle Abschnitte die Ausrüstungsboni. Der Pfeil zeigt den Wechsel vom bisherigen zum neuen Wert.
-- **Im Simulator anlegen** übernimmt den gewählten Gegenstand für diese Sitzung. **Zurücksetzen** stellt die Ausgangsausrüstung wieder her.
-- **Gewichtung** erlaubt eigene Prioritäten für Attribute, Skillstufen, Waffen- und Ausrüstungsboni. Bei einem Gewicht von 1 für Schaden/s und 5 für Angriffsgeschwindigkeit bringt ein Bonus von 20 % Angriffsgeschwindigkeit 100 Wertungspunkte. Negative Gewichte sind für Itemboni möglich.
-- **Beste Ausrüstung simulieren** sucht eine Kombination im theoretischen Katalog. Standardmäßig zählt zuerst das Überleben im Modell und dann der Schaden pro Sekunde. Die Vorauswahl ist heuristisch. Sie garantiert kein globales Optimum und prüft nicht, ob du die Gegenstände besitzt.
-- **Spielstand öffnen** liest eine lokale Kopie einer D2R-Datei im Format `.d2s`, Version 105. Wähle zuvor die passende Datenquelle. Eingelesen werden Grundwerte, Skillpunkte und die Ausrüstung des ersten Waffensatzes. Das Programm übergibt die Kopie ausschließlich an den lokalen Node-Prozess. Verwende nur vertrauenswürdige Dateien.
+Die fünf Screenshots zeigen die Theoriefigur NovaOrb auf Stufe 90 mit ReimaginedKaan5x. Klicke auf ein Bild, um es zu vergrößern.
+
+### 1. Figur und Ziel wählen
+
+Die Übersicht ganz oben zeigt die wichtigsten Bedienelemente. Wähle **NovaOrb** oder **NovaES** und anschließend **Einzelziel** oder **Gruppe**. Für eine eigene Figur öffnest du über **Spielstand öffnen** eine lokale Kopie einer D2R-Datei im Format `.d2s`, Version 105. Wähle zuvor die passende Datenquelle. Die App liest Grundwerte, Skillpunkte und die Ausrüstung des ersten Waffensatzes. Sie übergibt die Kopie ausschließlich an den lokalen Node-Prozess. Verwende nur vertrauenswürdige Dateien.
+
+### 2. Einen Helm vergleichen
+
+Klicke links auf den Helm und gib rechts **Griffon's** ein. Wähle **Griffon's Eye** aus. Links zeigen die farbigen Balken deine vergebenen Punkte und die hellen Abschnitte die Ausrüstungsboni. Der Pfeil zeigt den Wechsel von der bisherigen Stufe zur Vorschau.
+
+![Helm suchen und die Vorschau von Skillstufen und Schaden vor dem Anlegen lesen](docs/vergleich.png)
+
+**Warum sinkt der Schaden trotz höherer Zauberrate?** Mit dem Wechsel fehlt ein Teil von Tal Rashas Set. Nova fällt von Stufe 31 auf 29. Die Zauberrate steigt von 105 auf 130 %, bleibt aber bei acht Bildern pro Zauber. Der berechnete Schaden sinkt um 3.979,71 pro Sekunde. Erst **Im Simulator anlegen** übernimmt den Wechsel für diese Sitzung. Für das folgende Beispiel bleibt der Helm in der Vorschau.
+
+### 3. Fertigkeiten gewichten
+
+Öffne **Gewichtung**. Setze **Schaden / s** auf 1 und **Nova** auf 500. Eine zusätzliche Nova-Stufe bringt damit 500 Punkte für die Auswahl. Mit **Überleben hat Vorrang** bevorzugt die Suche zunächst Sets, mit denen die Figur die zehn Sekunden übersteht.
+
+![Gewichtung von Nova und Schaden pro Sekunde sowie Vorrang für Überleben](docs/gewichtung.png)
+
+Du kannst die Werte direkt übernehmen oder vorher im zweiten Reiter noch Ausrüstungsboni einstellen.
+
+### 4. Waffen- und Ausrüstungsboni auswählen
+
+Wechsle zu **Waffen- und Ausrüstungsboni** und suche nach **Blitz**. In der Zeile **Blitzresistenz des Gegners senken** stehen 30 % für das angelegte Set und 20 % für die Vorschau. Bei 40 Punkten je Prozentpunkt verliert der Helmwechsel in dieser Zeile 400 Wertungspunkte. Negative Gewichte sind ebenfalls möglich. Klicke auf **Gewichtung übernehmen**.
+
+![Filter für Blitzboni mit den Spalten Angelegt, Vorschau und Punkte je Einheit](docs/boni.png)
+
+### 5. Ausrüstung suchen und Ergebnis lesen
+
+Klicke auf **Beste Ausrüstung simulieren**. Die Suche prüft theoretisch mögliche Gegenstände, unabhängig von deinem Besitz. Sie ist heuristisch und garantiert kein globales Optimum. Unten steht der Vergleich mit deiner bisherigen Ausrüstung.
+
+![Vorschlag mit Schaltflächen für Gewichtung, Suche und Zurücksetzen sowie Ergebniszeile](docs/ergebnis.png)
+
+Im Beispiel steigt der Schaden von **9.986 auf 26.208,78 pro Sekunde**. Das Restleben sinkt von **978,5 auf 41,5**. Für mehr Reserve erhöhe das Gewicht von **Restleben** und starte die Suche erneut. **Zurücksetzen** stellt die Ausgangsausrüstung wieder her. Dein Spielstand bleibt unverändert.
 
 ## Unterstützung und Grenzen
 
