@@ -55,6 +55,18 @@ Click **Find best gear**. The search considers theoretical items even when you l
 
 Here, DPS rises from **9,986 to 26,208.78** while **Life left** falls from **978.5 to 41.5**. To keep a larger safety margin, increase the weight for **Life left** and run the search again. **Reset** restores your starting gear in the simulator.
 
+### 6. Drop locations and odds
+
+Select an item, then click **Drop locations and odds** above **Equip in simulator** on the right. The top two lines show Magic Find (MF) from each item and active set bonuses. Enter MF from charms or other sources in **Extra MF**. It applies to both loadouts until you load another character. The **0 MF** column stays unchanged.
+
+![Drop locations for Griffon's Eye with arrows marking the enemy, zero MF, equipped gear and preview odds](docs/en/drops.png)
+
+In ReimaginedKaan5x the example armor adds 100% MF, the belt adds 40% and set bonuses add 125%. For **Griffon’s Eye** from Hell Baal, the estimated chance per kill rises from **0.0004195% to 0.00095643%**, a relative gain of about 128%. This helm swap leaves MF unchanged. Preview Harlequin Crest instead to see MF rise to 315%. One in 104,555 describes average odds over many attempts. No kill guarantees the drop.
+
+For runewords, select a rune or the base in the dropdown. Base odds include all qualities and socket counts. Imported rare and magic items show base odds only. Search weights have no effect on drops.
+
+Estimates cover repeat solo kills of 13 selected enemies on Normal, Nightmare and Hell. The model uses local treasure classes, a six-item cap, quality rolls and the relative rarity of eligible items. The [item generation guide](https://diablo2.diablowiki.net/Item_Generation_Tutorial) explains diminishing returns on MF. Estimates assume the unique is still available. Terror Zones, special quest or season conditions, extra players, custom mod scripts and changed enemy locations are outside the model. Other sources may exist.
+
 ## Compatibility and limits
 
 | Area | Coverage |

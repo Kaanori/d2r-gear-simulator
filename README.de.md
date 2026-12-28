@@ -37,7 +37,7 @@ python planner.py --game "/Pfad/Diablo II Resurrected" --report
 
 ## Anleitung in Bildern
 
-Die fünf Screenshots zeigen die Theoriefigur NovaOrb auf Stufe 90 mit ReimaginedKaan5x. Klicke auf ein Bild, um es zu vergrößern.
+Die sechs Screenshots zeigen die Theoriefigur NovaOrb auf Stufe 90 mit ReimaginedKaan5x. Klicke auf ein Bild, um es zu vergrößern.
 
 ### 1. Figur und Ziel wählen
 
@@ -72,6 +72,18 @@ Klicke auf **Beste Ausrüstung simulieren**. Die Suche prüft theoretisch mögli
 ![Vorschlag mit Schaltflächen für Gewichtung, Suche und Zurücksetzen sowie Ergebniszeile](docs/ergebnis.png)
 
 Im Beispiel steigt der Schaden von **9.986 auf 26.208,78 pro Sekunde**. Das Restleben sinkt von **978,5 auf 41,5**. Für mehr Reserve erhöhe das Gewicht von **Restleben** und starte die Suche erneut. **Zurücksetzen** stellt die Ausgangsausrüstung wieder her. Dein Spielstand bleibt unverändert.
+
+### 6. Fundorte und Dropchancen
+
+Wähle einen Gegenstand und klicke rechts direkt über **Im Simulator anlegen** auf **Fundorte und Dropchancen**. Oben siehst du, wie viel Magic Find (MF) jedes Item und die aktiven Setboni beitragen. Gib MF von Charms oder weiteren Quellen unter **Zusätzliches MF** ein. Der Wert gilt für beide Ausrüstungen und wird beim Laden einer Figur gelöscht. Die Spalte **0 MF** bleibt unverändert.
+
+![Gegner und Gebiete für Griffon’s Eye mit Dropchancen ohne MF, mit aktueller Ausrüstung und in der Vorschau](docs/drops.png)
+
+Mit ReimaginedKaan5x liefert die Beispielrüstung 100 % MF, der Gürtel 40 % und die Setboni 125 %. Für **Griffon’s Eye** bei Baal auf Hölle steigt die geschätzte Chance pro Kill von **0,0004195 % auf 0,00095643 %**. Das entspricht einem relativen Plus von rund 128 %. Der Helmwechsel selbst bringt hier kein weiteres MF. Bei der Harlekinskrone steigt die Vorschau dagegen auf 315 % MF. Die Angabe „1 zu 104.555“ ist ein Durchschnitt über viele Versuche, keine Garantie.
+
+Bei Runenwörtern wählst du oben eine Rune oder die Basis. Für Basen zählt jede Qualität und Sockelzahl. Bei gespeicherten seltenen oder magischen Items gilt die Chance nur für die Basis. Die Gewichtung der Suche verändert keine Dropchance.
+
+Die Schätzung berücksichtigt 13 ausgewählte Gegner auf Normal, Alptraum und Hölle bei wiederholten Solo-Kills. Sie nutzt lokale Drop-Tabellen, bis zu sechs Gegenstände, Qualitätswürfe und die Seltenheit konkurrierender Items. Die [Grundlagen der Gegenstandserzeugung](https://diablo2.diablowiki.net/Item_Generation_Tutorial) erklären den abnehmenden Nutzen von MF. Die Berechnung setzt voraus, dass das Unique noch verfügbar ist. Terrorzonen, besondere Quest- und Saisonbedingungen, weitere Spieler, individuelle Mod-Skripte und abweichende Monsterstandorte werden nicht simuliert. Ein fehlender Treffer schließt andere Quellen nicht aus.
 
 ## Unterstützung und Grenzen
 

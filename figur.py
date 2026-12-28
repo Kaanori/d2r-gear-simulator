@@ -215,12 +215,24 @@ class Window(QMainWindow):
         self.base=detail.add(label('','leise',wrap=True))
         self.details=detail.add(QTextBrowser(),1)
         self.details.setOpenLinks(False)
+        self.drop_button=detail.add(QPushButton(tr('Fundorte und Dropchancen','Drop locations and odds')))
+        self.drop_button.clicked.connect(self.open_drops)
         self.equip=detail.add(QPushButton(tr('Anlegen','Equip')))
         self.equip.setProperty('art','haupt')
         self.equip.clicked.connect(self.apply)
         self.status=label('','leise',wrap=True)
         layout.addWidget(self.status)
         self.select(0)
+
+    def open_drops(self):
+        from drops import DropDialog
+        try:
+            dialog=DropDialog(self)
+        except (KeyError,ValueError,IndexError,OSError,ArithmeticError):
+            QMessageBox.warning(self,self.drop_button.text(),tr('Drop-Tabellen fehlen oder sind ungültig.','Missing or invalid drop tables.'))
+            return
+        dialog.exec()
+        dialog.deleteLater()
 
     def open_tree(self):
         dialog=QDialog(self)
@@ -262,6 +274,7 @@ class Window(QMainWindow):
             info.update({k:self.describe(k,it) for k,it in saved.items()})
         self.character.deleteLater()
         self.character=character
+        self.extra_mf=0
         self.model.profile=p
         self.items,self.info,self.initial=items,info,initial
         self.caption.setText(tr(f"{p['name']}  ·  Stufe {p['level']}  ·  Kopie",f"{p['name']}  ·  Level {p['level']}  ·  Copy") if p else tr('Zauberin  ·  Stufe 90  ·  Theorie','Sorceress  ·  Level 90  ·  Theory'))
@@ -371,6 +384,8 @@ class Window(QMainWindow):
             allowed=allowed and all(attrs[k][1]>=req[k]*(100+self.items[uid][1]['ease'])//100 for k in ('str','dex'))
         if not allowed:
             new=self.gear.copy()
+        self.drop_gear=new.copy()
+        self.drop_button.setEnabled(bool(uid and self.items[uid][5]['base']))
         after=evaluate(new)
         self.character.show_gear([self.items[x] for x in self.gear],build,targets)
         panel=self.character.panel
