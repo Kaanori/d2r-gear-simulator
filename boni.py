@@ -93,6 +93,11 @@ class Bonuses:
                 for element in (('fire','cold','ltng') if code=='dmg-elem' else [code[4:]]):
                     result['dmg-'+element]+=(a+b)/2
                 continue
+            if code=='dmg':
+                amount=a if self.model.roll=='min' else b
+                result['dmg-min']+=amount
+                result['dmg-max']+=amount
+                continue
             if code=='dmg-norm':
                 result['dmg-min']+=a
                 result['dmg-max']+=b
@@ -114,7 +119,10 @@ class Bonuses:
         for number,values in obj['mods']:
             if not values:
                 continue
-            if number in SAVED:
+            if number==111:
+                result['dmg-min']+=values[0]
+                result['dmg-max']+=values[0]
+            elif number in SAVED:
                 result[SAVED[number]]+=values[0]
             elif number in PER_LEVEL:
                 result[PER_LEVEL[number]]+=values[0]*self.level//8

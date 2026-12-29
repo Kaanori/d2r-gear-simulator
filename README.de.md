@@ -43,10 +43,18 @@ python planner.py --game "/Pfad/Diablo II Resurrected" --report
 
 Die Theoriefigur auf Stufe 90 erhält im freien Modus Punkte im Hauptskill und dessen Voraussetzungen. Eine andere Skillwahl verteilt diese Punkte neu. Bei Spielstandkopien gelten die gespeicherte Klasse, die Attribute und die erlernten Skills. **Zur Theorie** verlässt den Spielstandvergleich. Ein Klassenwechsel setzt Gewichtung und Ausrüstung zurück.
 
-- Die Suche prüft Klasse, Stufe und Grundattribute. Sie vergleicht in zwei Durchläufen einzelne Wechsel und kann Kombinationen übersehen, die mehrere gleichzeitige Wechsel benötigen. Zweihandwaffen legen den Schild ab. Zwei Waffen und Kombinationen mit Köchern werden nicht gesucht.
-- Für Waffenangriffe und ausgewählte direkte Angriffe vergleicht das allgemeine Modell zehn Sekunden mit einem Treffer pro Sekunde und Ziel. Es nutzt tabellarischen Schaden und Manakosten. Waffenangriff und Hieb treffen einen Gegner. Synergien, Geschwindigkeitsstufen, Diener, Auslöser und komplexe Skilleffekte fehlen. Die Werte dienen dem Ausrüstungsvergleich.
-- Bei Skills mit **Stufe** vergleicht die Suche Skillstufe und Überleben. Das DPS-Feld bleibt leer. Im Beispiel steigt „Skelett erwecken“ von Stufe 25 auf 58. Der Schaden der Skelette wird nicht geschätzt.
-- **NovaOrb** und **NovaES** behalten ihre eigene Zauber- und Manasimulation. Der Kommandozeilenplaner bleibt auf diese beiden Builds ausgelegt.
+### Schaden, Diener und Doppelbewaffnung
+
+In der freien Skillwahl zeigt **Schadensdetails und Gegner** die Werte der angelegten Ausrüstung und der Vorschau über zehn Sekunden. Gegnerresistenz, Trefferchance für Waffen und Diener sowie aktive Diener pro Typ sind einstellbar. Voreingestellt sind 50 % Resistenz, 100 % Trefferchance und die maximale Dienerzahl. Das kann den realen Schaden überschätzen. Die Suche verwendet dieselben Einstellungen.
+
+- **Diener** beginnen bereits beschworen in Reichweite. Das Modell nutzt lokale Obergrenzen, Skillstufen, unterstützte Beherrschungs- und Synergieformeln, Angriffsanimationen und KI-Pausen. Es schätzt Grundangriffe von Skeletten, Magiern, Ton-, Blut- und Feuergolems, Wölfen, Bären, Raben, Walküre und drei Warlock-Dämonen. **Weitere erlernte Diener mitzählen** wählt zuerst den aktiven Typ und dann einen erlernten Typ je übriger Dienergruppe. Für Magier zählt der Mittelwert direkter Geschosse. Giftschaden über Zeit, Laufwege, Dienerverluste, KI-Sonderangriffe, vererbte Ausrüstung und kombinierte Auren fehlen.
+- **Doppelbewaffnung** nutzt Waffe und **Schild / Zweitwaffe**. Barbaren können passende Einhandwaffen und beidhändig führbare Schwerter kombinieren, Assassinen zwei Klauen. Probiere Raserei, Doppelschwung, Doppelwurf, Wirbelwind oder Drachenklaue. Der Dialog zeigt Schaden und DPS pro Hand. Zweimal derselbe Kataloggegenstand setzt zwei Exemplare voraus. Importierte Einzelstücke lassen sich nicht verdoppeln. Ein Warlock kann neben einer Zweihandwaffe ein Grimoire behalten.
+- **Zeitberechnung** berücksichtigt Zauberstufen der Klasse, verfügbare Waffenanimationen, Manakosten, Abklingzeiten und eigene Angriffsfolgen. Raserei gilt als voll aufgeladen, Wirbelwind als dauerhafter Kontakt. Fallenaufbau, Mehrfachtreffer, Projektilkontakte und Gestaltwechsel bleiben Näherungen. Gruppen setzen erreichbare Ziele voraus. **Teilmodell** markiert bekannte Näherungen oder fehlende Daten. Bei Skills mit **Stufe** vergleicht die Suche Skillstufe und Überleben ohne DPS-Schätzung.
+- **Suche** prüft Klasse, Stufe und Grundattribute. Zwei Durchläufe mit einzelnen Wechseln können bessere Kombinationen übersehen. Munition gilt als vorhanden. Nova-Vorlagen und Kommandozeilenplaner behalten ihre bisherigen Modelle.
+
+![Drachenklaue mit zwei Klauen und Knopf für die Schadensdetails](docs/dual.png)
+
+Grundlagen sind die [Zaubergeschwindigkeiten](https://d2r.guide/) und [Formeln zur Angriffsgeschwindigkeit](https://d2r-tools.com/ias/calculations). Die [Skelettreferenz](https://theamazonbasin.com/wiki/index.php/Raise_Skeleton) beschreibt die klassischen Regeln. Die lokalen Kaan5x-Tabellen ändern Skelettschaden, Anzahl und Angriffspausen.
 
 ## Anleitung in Bildern
 

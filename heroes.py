@@ -1,4 +1,5 @@
 """Class-aware comparison. The specialized Nova model stays separate."""
+import combat
 from collections import Counter
 from simulator import num, properties, LEVEL
 from boni import Bonuses
@@ -38,7 +39,9 @@ def class_mods(m,r,prefix=''):
         v=lo if m.roll=='min' else hi or lo
         if not v.lstrip('-').isdigit():
             continue
-        if code==m.hero_code:
+        if code in combat.PET_STATS:
+            out[code]+=int(v)
+        elif code==m.hero_code:
             out['classskills']+=int(v)
         elif code=='skilltab' and param.isdigit() and int(param)//3==m.profile['kind']:
             out['tab:'+str(int(param)%3+1)]+=int(v)
@@ -57,6 +60,8 @@ def decorate(m,item,bonus):
         return item
     if 'source' in r:
         for number,values in r['source']['mods']:
+            if number in m.pet_stat_ids and values:
+                s[m.pet_stat_ids[number]]+=values[-1]
             if number==107 and values and values[0] in m.skill_ids:
                 s['skill:'+m.skill_ids[values[0]]]+=values[-1]
             if number==188 and len(values)>=3 and values[1]==m.profile['kind'] and values[0] in range(3):
@@ -69,18 +74,16 @@ def decorate(m,item,bonus):
             if code in ('hp/lvl','mana/lvl'):
                 s[code]=m.profile['level']*int(param)//8
     raw=bonus.item(item)
-    for k in ('dmg%','dmg-min','dmg-max','dmg-fire','dmg-cold','dmg-ltng','dmg-mag','extra-fire','extra-mag','pierce-fire','pierce-mag'):
+    for k in combat.BONUSES+('extra-mag','pierce-mag'):
         if raw[k]:
             s[k]=raw[k]
-    if slot=='weapon':
+    # The bonus catalog expands all-element affixes. Keep fire separate here.
+    for k in ('extra-','pierce-'):
+        if raw[k+'fire']:
+            s[k+'fire']=raw[k+'fire']-s[k+'elem']
+    if m.base[meta['base']][0]=='weapons':
         b=m.base[meta['base']][1]
-        prefix='2hand' if num(b,'2handed') else ''
-        for key in ('mindam','maxdam'):
-            s[key]=num(b,prefix+key)
-        for key in ('strbonus','dexbonus'):
-            s[key]=num(b,key)
-        for code in weapon_types(m,b):
-            s['type:'+code]=1
+        meta=dict(meta,hand=(b,raw,weapon_types(m,b)))
     return slot,s,r,cost,steps,meta
 
 
@@ -103,11 +106,13 @@ def setup(m,p,character):
     m.hero_code=CODES[p['kind']] if p else 'sor'
     if not m.generic:
         return
+    combat.load(m)
     m.hero_char=next(r for k,r in m.data.items() if k.startswith('charstats:') and r.get('class')==NAMES[p['kind']])
     m.hero_rows={r['skill']:r for k,r in m.data.items() if k.startswith('skills:') and r.get('charclass')==m.hero_code}
     m.pages={key:sk.page for key,sk in zip(character.keys,character.tree.skills)}
     m.skill_ids={num(r,'*id'):key for key,r in m.hero_rows.items()}
     m.attack=''
+    m.army=False
     m.attack_label=ATTACK
     m.rank_only=False
 
@@ -119,7 +124,7 @@ def choose(w):
     key=w.attack.currentData() or ''
     m.attack=key
     r=m.hero_rows.get(key,{})
-    m.rank_only=bool(key and not direct(key,r))
+    m.rank_only=bool(key and not combat.skill_supported(key,r))
     if w.weights==getattr(w,'default_weights',{}):
         w.weights={}
     w.default_weights={key:100.0,'survive':True} if m.rank_only else {'dps':1.0,'survive':True}
@@ -149,11 +154,6 @@ def choose(w):
     w.suggestions=None
 
 
-def direct(key,row):
-    return key in ('Whirlwind','Bash') or (row.get('etype') in ('fire','cold','ltng','mag')
-           and num(row,'emax')>0 and not key.startswith(('Summon ','FireGolem')))
-
-
 def attacks(w):
     m=w.model
     box=w.attack
@@ -167,7 +167,7 @@ def attacks(w):
             r=m.hero_rows[k]
             if not p.get('theory') and not p['hard'].get(k):
                 continue
-            box.addItem(sk.name if direct(k,r) else sk.name+tr(' · Stufe',' · Level'),k)
+            box.addItem(sk.name if combat.skill_supported(k,r) else sk.name+tr(' · Stufe',' · Level'),k)
         if p.get('theory'):
             idx=box.findData(FOCUS[p['kind']])
         else:
@@ -175,13 +175,6 @@ def attacks(w):
         box.setCurrentIndex(max(0,idx))
         choose(w)
     box.blockSignals(False)
-
-
-def tier(r,key,n):
-    value=num(r,key)
-    for i,(start,end) in enumerate(zip((1,8,16,22,28),(8,16,22,28,999)),1):
-        value+=max(0,min(n,end)-start)*num(r,key+'lev'+str(i))
-    return value*2**(num(r,'hitshift')-8)
 
 
 def compare(m,s,build,targets,sheet):
@@ -193,59 +186,41 @@ def compare(m,s,build,targets,sheet):
         return max(0,(p['attrs']['max_'+k]+s[k])*(1+s[k+'%']/100)+s[k+'/lvl']+(total-base)*num(c,scale)/4)
     hp=pool('hp','vit','lifepervitality')
     mana=pool('mana','enr','manapermagic')
-    key=m.attack
-    r=m.hero_rows.get(key,{})
-    n=skill_level(m,s,key) if key else 0
-    permitted=[v for k,v in r.items() if k.startswith('itypea') and v!='none']
-    usable=not permitted or any(s['type:'+v] for v in permitted)
-    cost=max(0,(num(r,'mana')+max(0,n-1)*num(r,'lvlmana'))*2**(num(r,'manashift')-8))
-    if m.rank_only:
-        hits=[0,0]
-        pierce=0
-        cost=0
-        usable=True
-    elif not key or key in ('Bash','Whirlwind'):
-        ed=(num(r,'param1')+(n-1)*num(r,'param2')) if n else 0
-        multiplier=(1+s['dmg%']/100)*(1+ed/100+(s['strbonus']*a['str'][1]+s['dexbonus']*a['dex'][1])/10000)
-        added=sum(s['dmg-'+t] for t in ('fire','cold','ltng','mag'))
-        hits=[max(0,s[t+'dam']*multiplier+s['dmg-'+t]+added) for t in ('min','max')]
-        pierce=0
-        if key!='Whirlwind':
-            targets=1
-    else:
-        element=r['etype']
-        extra=s['extra-'+element]+(s['extra-elem'] if element!='mag' else 0)
-        pierce=s['pierce-'+element]+(s['pierce-elem'] if element!='mag' else 0)
-        hits=[tier(r,t,n)*(1+extra/100) for t in ('emin','emax')]
-    if not usable or (key and not n):
-        hits=[0,0]
-    if sheet is not None and not m.rank_only:
-        sheet[m.attack_label]=tuple(round(v) for v in hits)
     res=m.resistance(s,'ltng')
     loss=80*(1-res/100)
     time=min(10,hp/loss) if loss else 10
-    left=mana
-    count=0
-    # Fixed one event per second to compare unlike attacks without inventing breakpoints.
-    for _ in range(int(time)):
-        if usable and left>=cost and max(hits)>0:
-            left-=cost
-            count+=1
-        left=min(mana,left+mana/max(1,num(c,'manaregen'))*(1+s['regen-mana']/100))
-    dealt=sum(hits)/2*min(2,max(0,(50+pierce)/100))*targets*count
-    return dict(dps=round(dealt/10,2),hp=round(hp,1),mana=round(mana,1),resthp=round(max(0,hp-10*loss),1),
-                restmana=round(left,1),fcr=s['fcr'],frames=25,blitzres=res,sekunden=round(time,2),
-                es=0,nova=0,orb=0,events=count,rank=n,usable=usable)
+    result=combat.simulate(m,s,a,mana,time,targets,sheet)
+    result.update(hp=round(hp,1),mana=round(mana,1),resthp=round(max(0,hp-10*loss),1),
+                  fcr=s['fcr'],blitzres=res,sekunden=round(time,2),es=0,nova=0,orb=0)
+    return result
+
+
+def fits(w,i,uid,gear):
+    it=w.items[uid]
+    if uid.startswith('save:') and uid!=w.initial[i]:
+        return False
+    if i==7 and it[0]=='weapon':
+        return combat.legal_hand(w.model,w.items[gear[6]]) and combat.legal_hand(w.model,it)
+    return it[0]==SLOTS[i]
 
 
 def two_handed(m,it):
-    return bool(it[5]['base'] and num(m.base[it[5]['base']][1],'2handed'))
+    return bool(it[5]['base'] and num(m.base[it[5]['base']][1],'2handed') and not combat.legal_hand(m,it))
+
+
+def blocks_offhand(m,weapon,offhand):
+    if not two_handed(m,weapon):
+        return False
+    if m.hero_code=='war' and offhand[5]['base']:
+        return m.base[offhand[5]['base']][1].get('type')!='grim'
+    return True
 
 
 def swap(w,gear,i,uid):
     result=gear.copy()
     result[i]=uid
-    if i==6 and two_handed(w.model,w.items[uid]):
+    if i==6 and (blocks_offhand(w.model,w.items[uid],w.items[result[7]]) or
+            (w.items[result[7]][5].get('hand') and not combat.legal_hand(w.model,w.items[uid]))):
         result[7]='empty:7'
     return result
 
@@ -253,13 +228,16 @@ def swap(w,gear,i,uid):
 def allowed(w,gear):
     m=w.model
     its=[w.items[k] for k in gear]
-    if two_handed(m,its[6]) and its[7][5]['base'] and gear[6:8]!=w.initial[6:8]:
+    if blocks_offhand(m,its[6],its[7]) and its[7][5]['base'] and gear[6:8]!=w.initial[6:8]:
         return False
     if its[8][2].get('carry1') and its[8][2].get('*id')==its[9][2].get('*id') and its[8][2].get('*id') is not None:
         return False
     base=m.profile['base']
-    if its[7][5]['base'] and m.base[its[7][5]['base']][0]=='weapons' and gear[6:8]!=w.initial[6:8]:
-        return False
+    if its[7][5].get('hand') and gear[6:8]!=w.initial[6:8]:
+        if not all(combat.legal_hand(m,it) for it in its[6:8]):
+            return False
+        if gear[6]==gear[7] and (gear[6].startswith('save:') or its[6][2].get('carry1')):
+            return False
     for uid,it in zip(gear,its):
         if uid.startswith('save:'):
             continue
@@ -279,12 +257,24 @@ def search(w,obj):
         return obj.score(s,build,r),r
     gear=w.gear.copy()
     old=best=rate(gear)
+    if m.attack in combat.DUAL and not best[1]['usable']:
+        # A pair must be evaluated together even when neither single swap works.
+        for uid,it in w.items.items():
+            if it[0]!='weapon' or uid.startswith('save:') or not combat.legal_hand(m,it):
+                continue
+            pair=gear.copy()
+            pair[6:8]=[uid,uid]
+            if allowed(w,pair):
+                value=rate(pair)
+                if value[1]['usable']:
+                    gear,best=pair,value
+                    break
     for _ in range(2):
         previous=gear
         for i in (6,7,0,1,2,3,4,5,8,9):
             start=gear
             for uid,it in w.items.items():
-                if it[0]!=SLOTS[i] or (uid.startswith('save:') and uid!=w.initial[i]):
+                if not fits(w,i,uid,start):
                     continue
                 candidate=swap(w,start,i,uid)
                 if candidate==gear or not allowed(w,candidate):
@@ -295,3 +285,41 @@ def search(w,obj):
         if gear==previous:
             break
     return gear,old,best
+
+
+def describe(m,r):
+    if not r['usable']:
+        if m.attack in combat.PETS:
+            return tr('Keine aktiven Diener','No active pets')
+        return tr('Benötigte Waffe oder Zweitwaffe fehlt','Required weapon or off-hand missing')
+    prefix=tr('Schätzung','Estimate')+' · '+str(r['frames'])+tr(' Bilder',' frames')
+    if m.attack in combat.PETS:
+        prefix+=' · '+str(r['pets'])+' × '+str(r['pet_dps'])+' DPS'
+    elif r['hand_dps']:
+        prefix+=' · '+tr('Waffen ','Weapons ')+' + '.join(map(str,r['hand_dps']))+' DPS'
+    elif r['pets']:
+        prefix+=' · '+str(r['pets'])+tr(' Fallen',' traps')
+    else:
+        prefix+=' · '+str(r['events'])+tr(' Anwendungen',' uses')
+    if m.army and r['army']:
+        prefix+=tr(' · Armee',' · Army')
+    return prefix+(' · '+tr('Teilmodell','Partial') if r['partial'] else '')
+
+
+def details(m,now,after):
+    lines=[m.attack_label]
+    for title,r in ((tr('Angelegt','Equipped'),now),(tr('Vorschau','Preview'),after)):
+        lines.append(title+' · '+str(r['dps'])+' DPS · '+describe(m,r))
+        for name,count,frames,dps in r['army']:
+            lines.append(f'{name} × {count} · {frames} '+tr('Bilder','frames')+f' · {dps} DPS')
+        for hand,values in enumerate(r['hand_hits']):
+            lines.append(tr('Haupthand','Main hand') if not hand else tr('Zweithand','Off-hand'))
+            lines.append(str(values[0])+'–'+str(values[1])+tr(' physisch · ',' physical · ')+str(r['hand_dps'][hand])+' DPS')
+    lines.append(tr('10 Sekunden · 25 Bilder/s · 80 eingehender Blitzschaden/s.','10 seconds · 25 frames/s · 80 incoming lightning damage/s.'))
+    lines.append(tr('Diener sind bereits beschworen und in Reichweite. Ohne Laufwege, Auslöser und besondere KI-Angriffe.',
+                    'Minions are already summoned and in range. Movement, triggers and special AI attacks excluded.'))
+    lines.append(tr('DPS als Mittel über 10 s. Gruppen setzen passende Ziele in Reichweite voraus. Waffen-DPS enthält keine separaten Skill-Projektile.',
+                    'DPS averaged over 10 s. Groups assume targets in range. Weapon DPS excludes separate skill projectiles.'))
+    if after['partial']:
+        lines.append(tr('Spezialeffekte, Trefferfolgen oder Animationen sind teilweise angenähert.','Special effects, hit sequences or animation timings are approximate.'))
+    return '\n'.join(lines)

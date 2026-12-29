@@ -25,10 +25,18 @@ Use the dropdown above the equipment slots to select **Amazon, Sorceress, Necrom
 
 Level 90 theory characters in this mode start with a primary skill and its prerequisites. Changing the skill reallocates those points. Importing a save uses its class, attributes and learned skills instead. **Theory mode** leaves the save comparison. Class changes reset weights and proposed gear.
 
-- The search checks class, level and base attributes. It tries individual slot changes in two passes and may miss combinations that need several changes at once. Two-handed weapons clear the shield slot. The search does not build dual-wield or quiver combinations.
-- The general model compares basic weapon attacks and selected direct damage skills at one event per second for ten seconds. It uses table damage and mana costs, assumes a hit on each target for skill comparisons and omits synergies, attack and cast speed breakpoints, pets, triggers and complex skill effects. Basic attacks and Bash hit one enemy. The values are estimates for comparing equipment.
-- Skills marked **Level** use skill levels and survival. DPS is left blank. In the example, the search raises Raise Skeleton from level 25 to 58 without estimating skeleton damage.
-- **NovaOrb** and **NovaES** retain their separate cast and mana simulation. The command-line planner still targets these two builds.
+### Damage, minions and dual wielding
+
+In free skill mode, **Damage details and target** shows the equipped and preview estimates over ten seconds. Adjust enemy resistance, weapon and minion hit chance, and the number of active summons per type. Defaults are 50% resistance, 100% hit chance and the table maximum. Those defaults can overstate real damage. The search uses the same settings.
+
+- **Summons** start in range. The model uses the local pet limits, skill levels, supported mastery and synergy formulas, attack animations and AI delays. It estimates basic attacks for skeletons, mages, clay, blood and fire golems, wolves, bears, ravens, Valkyrie and three Warlock demons. Enable **Include other learned summons** to count additional groups. The selected type has priority, then one learned type per remaining pet group. Mage damage averages direct projectiles. Poison over time, movement, pet deaths, special AI attacks, inherited equipment and aura stacking are outside the model.
+- **Dual wielding** uses the weapon slot and **Shield / Off-hand**. Barbarians can combine eligible weapons, including versatile swords. Assassins can pair claws. Try Frenzy, Double Swing, Double Throw, Whirlwind or Dragon Claw. Check the damage ranges and DPS per hand. A search result using the same catalog item twice assumes two copies. Imported items cannot be duplicated. A Warlock may retain a grimoire alongside a two-handed weapon.
+- **Timing** uses class cast breakpoints, weapon animation data when available, mana costs, cooldowns and specific attack sequences. Frenzy assumes full charges. Whirlwind uses sustained contact. Trap placement and shots, multi-hit attacks, collision counts and form changes are approximations. The group model assumes reachable targets. **Partial** marks known approximations or missing data. Skills labeled **Level** use skill levels and survival without a DPS estimate.
+- **Search** checks class, level and base attributes, tries slot changes in two passes and can miss improvements that require several simultaneous changes. It assumes ammunition is available. The separate Nova presets and command-line planner retain their previous models.
+
+![Dragon Claw with two claws and the damage details button](docs/en/dual.png)
+
+Timing references include the [cast breakpoint tables](https://d2r.guide/) and [attack speed formulas](https://d2r-tools.com/ias/calculations). The [Raise Skeleton reference](https://theamazonbasin.com/wiki/index.php/Raise_Skeleton) describes the classic rules. Local Kaan5x tables change the skeleton damage, count and delay.
 
 ## Screenshot guide
 

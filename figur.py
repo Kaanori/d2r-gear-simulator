@@ -210,6 +210,9 @@ class Window(QMainWindow):
             self.grid.addWidget(value,y*3+1,x)
             self.grid.addWidget(delta,y*3+2,x)
         metrics.add(self.grid)
+        self.fight_options=metrics.add(QPushButton(tr('Schadensdetails und Gegner','Damage details and target')))
+        self.fight_options.clicked.connect(self.damage_settings)
+        self.fight_options.hide()
         self.casts=metrics.add(label('','klein',wrap=True))
         center.addWidget(metrics)
         choices=Card(tr('Gegenstände','Items'),padding=12,spacing=9)
@@ -242,6 +245,39 @@ class Window(QMainWindow):
         self.status=label('','leise',wrap=True)
         layout.addWidget(self.status)
         self.select(0)
+
+    def damage_settings(self):
+        from PyQt6.QtWidgets import QFormLayout,QSpinBox,QDialogButtonBox,QCheckBox
+        dialog=QDialog(self)
+        dialog.setWindowTitle(self.fight_options.text())
+        layout=QFormLayout(dialog)
+        display=QTextBrowser()
+        display.setMinimumSize(550,210)
+        display.setPlainText(self.fight_options.toolTip())
+        layout.addRow(display)
+        fields={}
+        for key,title,low,high in [('enemy_res',tr('Gegnerresistenz %','Enemy resistance %'),-100,100),
+                ('accuracy',tr('Trefferchance Waffen / Diener %','Weapon / pet hit chance %'),0,100),
+                ('pet_limit',tr('Aktive Diener je Typ (0 = Maximum)','Active pets per type (0 = maximum)'),0,999)]:
+            control=QSpinBox()
+            control.setStyleSheet('background:#292323;color:white;padding:6px')
+            control.setRange(low,high)
+            control.setValue(getattr(self.model,key))
+            fields[key]=control
+            layout.addRow(title,control)
+        army=QCheckBox(tr('Weitere erlernte Diener mitzählen (ein Typ pro Dienergruppe)','Include other learned summons (one type per pet group)'))
+        army.setChecked(self.model.army)
+        layout.addRow(army)
+        buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Ok|QDialogButtonBox.StandardButton.Cancel)
+        buttons.accepted.connect(dialog.accept)
+        buttons.rejected.connect(dialog.reject)
+        layout.addRow(buttons)
+        if dialog.exec():
+            self.model.army=army.isChecked()
+            for key,control in fields.items():
+                setattr(self.model,key,control.value())
+            self.render()
+        dialog.deleteLater()
 
     def open_drops(self):
         from drops import DropDialog
@@ -345,6 +381,7 @@ class Window(QMainWindow):
             self.caption.setText(skills.KINDS[kind]+tr(' · Stufe 90 · Theorie',' · Level 90 · Theory'))
         self.theory.setVisible(bool(p and not p.get('theory')))
         self.metrics.setVisible(True)
+        self.fight_options.setVisible(self.model.generic)
         self.target.setVisible(True)
         self.build.blockSignals(True)
         if self.build.currentIndex()==2 and (not p or kind!=1 or not p.get('theory')):
@@ -358,6 +395,9 @@ class Window(QMainWindow):
         self.weight_button.setEnabled(True)
         self.suggest.setEnabled(True)
         self.suggest.setToolTip(tr('Theoretische Katalogsuche für die angezeigte Figur','Search theoretical gear for this character'))
+        self.slot.blockSignals(True)
+        self.slot.setItemText(7,tr('Schild / Zweitwaffe','Shield / Off-hand') if kind in (4,6) else TITLES[7])
+        self.slot.blockSignals(False)
         heroes.attacks(self)
         self.grid.itemAtPosition(0,2).widget().setText(tr('Treffer / 10 s','Hits / 10 s') if self.model.generic else METRICS[2][1])
         self.reset()
@@ -409,7 +449,7 @@ class Window(QMainWindow):
         self.list.clear()
         matches=[]
         for uid,it in self.items.items():
-            if it[0]!=POSITIONS[i] or (uid.startswith('save:') and uid!=self.initial[i]):
+            if not heroes.fits(self,i,uid,self.gear):
                 continue
             obj=self.info[uid]
             if self.kind.currentIndex() and TYPES[obj.quality]!=self.kind.currentText():
@@ -513,10 +553,11 @@ class Window(QMainWindow):
              tr('Vorschau mit diesem Gegenstand. Die farbigen Werte zeigen die Änderung.','Item preview. Colored values show the difference.') if self.equip.isEnabled()
              else tr('Platz anklicken und einen Gegenstand auswählen. Maus über dem Bild zeigt die Werte.','Click a slot to compare items. Hover over an equipped item to see its stats.')))
         if self.model.generic:
-            self.casts.setText(tr('Modell · 1 Treffer/s je Ziel · keine Synergien, Diener oder Auslöser','Model · 1 hit/s per target · excludes synergies, pets and triggers') if after['usable'] else tr('Unpassende Waffe für diesen Skill','Incompatible weapon for this skill'))
+            self.casts.setText(heroes.describe(self.model,after))
+            self.fight_options.setToolTip(heroes.details(self.model,now,after))
             if self.model.rank_only:
                 self.casts.setText(tr('Skillstufe und Überleben · Schaden dieses Skills nicht modelliert','Skill level and survival · damage for this skill is not modeled'))
-            if self.model.rank_only:
+            if self.model.rank_only or self.model.attack in heroes.combat.PETS:
                 self.target.hide()
             else:
                 self.target.show()

@@ -278,6 +278,9 @@ class Model:
         s=Counter()
         for item in items:
             s.update(item[1])
+        if self.generic:
+            from combat import capture_hands
+            capture_hands(self,s,items)
         for row,prefix in self.set_rows(items):
             s.update(stats(row,prefix,self.roll))
             if self.generic:
