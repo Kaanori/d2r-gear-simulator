@@ -7,6 +7,7 @@ from PyQt6.QtCore import Qt
 from boni import Bonuses,GROUPS,TRIGGERS
 from view.widgets import label,Card
 from simulator import BUILDS,properties
+from heroes import skill_level, tr
 
 FIELDS={'str':tr('Stärke','Strength'),'dex':tr('Geschick','Dexterity'),'vit':tr('Vitalität','Vitality'),'enr':tr('Energie','Energy'),
         'fire':tr('Feuerresistenz','Fire resistance'),'cold':tr('Kälteresistenz','Cold resistance'),'ltng':tr('Blitzresistenz','Lightning resistance'),'pois':tr('Giftresistenz','Poison resistance'),
@@ -22,7 +23,7 @@ class Editor(QDialog):
         self.setStyleSheet('QDoubleSpinBox { background:#272124; border:1px solid #554941; border-radius:4px; padding:3px; }')
         layout=QVBoxLayout(self)
         layout.addWidget(label(tr('Gewichtung','Weights'),'titel'))
-        layout.addWidget(label(tr('Punkte pro Einheit oder Skillstufe. Bei Schaden/s = 1 zählt Nova = 500 so viel wie 500 zusätzlicher Schaden/s je Stufe.','Points per unit or skill level. With DPS at 1 and Nova at 500, each extra Nova level is worth 500 DPS in the ranking.'),'leise',wrap=True))
+        layout.addWidget(label(tr('Punkte pro Einheit oder Skillstufe. Bei Schaden/s = 1 zählt eine Skillstufe mit Gewicht 500 wie 500 Schaden/s.','Points per unit or skill level. At a DPS weight of 1, a skill weight of 500 values one level as highly as 500 DPS.'),'leise',wrap=True))
         self.tabs=QTabWidget()
         self.tabs.setStyleSheet('''
             QTabWidget::pane {border: none; padding-top: 6px}
@@ -59,7 +60,7 @@ class Editor(QDialog):
         actions=QHBoxLayout()
         layout.addLayout(actions)
         reset=QPushButton(tr('Standardwerte','Defaults'))
-        reset.clicked.connect(lambda:self.fill(DEFAULT))
+        reset.clicked.connect(lambda:self.fill(parent.default_weights))
         actions.addWidget(reset)
         actions.addStretch()
         cancel=QPushButton(tr('Abbrechen','Cancel'))
@@ -70,6 +71,9 @@ class Editor(QDialog):
         ok.clicked.connect(self.accept)
         actions.addWidget(ok)
         self.fill(parent.weights)
+        if parent.model.generic and parent.model.rank_only:
+            self.fields['dps'].setEnabled(False)
+            self.fields['dps'].setToolTip(tr('Nur Skillstufe modelliert','Only skill level is modeled'))
 
     def make_bonuses(self,parent):
         page=QWidget()
@@ -100,7 +104,7 @@ class Editor(QDialog):
         self.table.setColumnWidth(4,160)
         model=Bonuses(parent.model)
         worn=model.total([parent.items[k] for k in parent.gear])
-        proposed=parent.gear.copy()
+        proposed=parent.drop_gear.copy()
         if parent.equip.isEnabled():
             proposed[parent.doll.selected]=parent.preview
         preview=model.total([parent.items[k] for k in proposed])
@@ -113,6 +117,16 @@ class Editor(QDialog):
         groups={name:dict(fields) for name,fields in GROUPS.items()}
         for name in (tr('Auren','Auras'),tr('Fremdfertigkeiten','Off-class skills'),tr('Auslöser','Triggers')):
             groups[name]={}
+        if parent.model.generic:
+            spells=next(fields for fields in groups.values() if 'sor' in fields)
+            del spells['sor']
+            spells['classskills']=tr('Klassenfertigkeiten','Class skills')
+            for i,title in enumerate(parent.character.tree.tabs,1):
+                spells['tab:'+str(i)]=title
+            for bag,gear in [(worn,parent.gear),(preview,parent.drop_gear)]:
+                stats=parent.model.total([parent.items[k] for k in gear])
+                for code in ('classskills','tab:1','tab:2','tab:3'):
+                    bag[code]=stats[code]
         for code in codes:
             kind,_,skill=code.partition(':')
             if kind in TRIGGERS:
@@ -189,7 +203,7 @@ class Objective:
         s=s.copy()
         if self.selected:
             s.update(self.select(self.bonuses.item(item)))
-        if not self.skills:
+        if not self.skills or self.m.generic:
             return slot,s,r,*rest
         if 'source' not in r:
             for _,code,name,lo,_ in properties(r,'t1' if '*rune name' in r else ''):
@@ -205,12 +219,16 @@ class Objective:
         attrs=self.m.attributes(s,build)
         points=0
         for k,weight in self.w.items():
-            if k.startswith('item:'):
+            if self.m.generic and k in ('item:classskills','item:tab:1','item:tab:2','item:tab:3'):
+                points+=weight*s[k[5:]]
+            elif k.startswith('item:'):
                 points+=weight*s[k]
             elif k in attrs:
                 points+=weight*attrs[k][1]
             elif k in ('fire','cold','ltng','pois'):
                 points+=weight*self.m.resistance(s,k)
+            elif k in self.skills and self.m.generic:
+                points+=weight*skill_level(self.m,s,k)
             elif k in self.skills:
                 n=hard.get(k,0)+s['direct:'+k]
                 if n:

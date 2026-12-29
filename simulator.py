@@ -89,6 +89,8 @@ MODELED.update(DISPLAY_STATS | {'vit%','res-all-max','res-ltng-max'})
 
 
 class Model:
+    hero_code="sor"
+    generic=False
     profile=None
     def __init__(self,path,roll='min'):
         self.game=path
@@ -149,7 +151,7 @@ class Model:
                 continue
             types.add(code)
             tr=self.data['itemtypes:'+code]
-            if tr.get('class','sor')!='sor':
+            if tr.get('class',self.hero_code)!=self.hero_code:
                 raise ValueError(uid)
             todo.extend(tr[k] for k in ('equiv1','equiv2') if k in tr)
         slot='weapon' if kind=='weapons' else 'shield' if 'shld' in types else typ.get('bodyloc1')
@@ -159,7 +161,7 @@ class Model:
             raise ValueError(uid)
         if table in ('armor','weapons','misc') and b.get('spawnable')!='1':
             raise ValueError(uid)
-        if slot not in SLOTS or num(b,'2handed') or typ.get('body')!='1':
+        if slot not in SLOTS or (num(b,'2handed') and not self.generic) or typ.get('body')!='1':
             raise ValueError(uid)
         values=entry.get('rolls')
         s=stats(r,'t1' if table=='runes' else '',self.roll,values)
@@ -249,7 +251,9 @@ class Model:
         if entry.get('instance'):
             costs['#'+entry['instance']]+=1
         req+=s['levelreq']
-        if req>LEVEL or any(num(b,k)*(100+s['ease'])//100>limit for k,limit in [('reqstr',156),('reqdex',80)]):
+        limits=self.profile['base'] if self.generic else {'str':156,'dex':80}
+        if req>(self.profile['level'] if self.generic else LEVEL) or any(
+                num(b,'req'+k)*(100+s['ease'])//100>limits[k] for k in ('str','dex')):
             raise ValueError(uid)
         return slot,s,r,costs,steps,dict(base=base,level=req,str=num(b,"reqstr"),dex=num(b,"reqdex"),ac=[b.get("minac"),b.get("maxac")])
 
@@ -276,6 +280,9 @@ class Model:
             s.update(item[1])
         for row,prefix in self.set_rows(items):
             s.update(stats(row,prefix,self.roll))
+            if self.generic:
+                from heroes import class_mods
+                s.update(class_mods(self,row,prefix))
             if extra:
                 s.update(extra(row,prefix))
         return s
@@ -302,6 +309,9 @@ class Model:
         return max(-100,min(95,75+s['res-all-max']+s[k+'-max'],-70+s['res-all']+s[k]))
 
     def fight(self,s,build,targets,sheet=None):
+        if self.generic:
+            from heroes import compare
+            return compare(self,s,build,targets,sheet)
         h=self.profile['hard'] if self.profile else self.builds[build]
         bonus=s['allskills']+s['sor']
         def lvl(name):

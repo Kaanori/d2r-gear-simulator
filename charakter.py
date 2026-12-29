@@ -1,5 +1,6 @@
 """Charaktertafel und Fertigkeiten der simulierten Zauberin."""
 from view.lang import tr
+from heroes import skill_level, tr
 from PyQt6.QtCore import QRectF, Qt
 from PyQt6.QtGui import QPainter, QColor
 from PyQt6.QtWidgets import QWidget, QHBoxLayout, QVBoxLayout, QTextBrowser
@@ -66,12 +67,15 @@ class Sheet(QWidget):
               (tr('Restleben','Life left'),round(fight['resthp']),'#f39c91'),
               (tr('Leben','Life'),round(fight['hp']),'#f39c91'),
               ('Mana',round(fight['mana']),BLUE)]
-        if profile and profile['kind']!=1:
-            a=profile['attrs']
-            rows=[(tr('Erfahrung','Experience'),a.get('experience',0),GOLD),(tr('Skillpunkte','Skill points'),sum(profile['points']),BLUE),
-                  (tr('Zauberrate','Cast rate'),str(fight['fcr'])+' %',GOLD),(tr('Freie Skills','Unspent skills'),a.get('newskills',0),BLUE),
-                  (tr('Leben aktuell','Current life'),a.get('current_hp',0),'#f39c91'),(tr('Mana aktuell','Current mana'),a.get('current_mana',0),BLUE),
-                  (tr('Leben Basis','Base life'),a['max_hp'],'#f39c91'),(tr('Mana Basis','Base mana'),a['max_mana'],BLUE)]
+        if model.generic:
+            rows[0]=(model.attack_label,span(model.attack_label),'#ffeb69')
+            rows[1]=(tr('Skillstufe','Skill level'),fight['rank'] or '—',BLUE)
+            rows[3]=(tr('Treffer / 10 s','Hits / 10 s'),fight['events'],'white')
+            if model.rank_only:
+                rows[0]=(model.attack_label,fight['rank'],GOLD)
+                rows[1]=(tr('Skillpunkte','Skill points'),sum(profile['points']),BLUE)
+                rows[3]=(tr('Freie Skills','Unspent skills'),profile['attrs'].get('newskills',0),BLUE)
+                rows[4]=(tr('Schaden / s','Damage / s'),'—',GOLD)
         for (title,v,color),y in zip(rows,(185,234,292,340,394,442,491,543)):
             text(264,y,155,title)
             text(423,y,109,v,18,color)
@@ -144,6 +148,8 @@ class Character(QWidget):
                 specific=direct.get(key,0)
                 tree=('fireskill','lightningskill','coldskill')[page-1]
                 total=n+specific+stats['sor' if self.tree.kind==1 else 'classskills']+stats['allskills']+stats[tree] if n or specific else 0
+                if model.generic:
+                    total=skill_level(model,stats,key)
                 levels[skill.number]=total
                 if total:
                     lines.append(f'<tr><td>{skill.name}</td><td align="right" style="color:{BLUE}">{n} → {total}</td></tr>')

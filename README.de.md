@@ -35,6 +35,19 @@ python figur.py --lang de --game "/Pfad/Diablo II Resurrected" --mod "/Pfad/Mods
 python planner.py --game "/Pfad/Diablo II Resurrected" --report
 ```
 
+## Klasse und Fertigkeit auswählen
+
+Über der Ausrüstung wählst du **Amazone, Zauberin, Nekromant, Paladin, Barbar, Druide, Assassine oder Warlock**. Für eine Zauberin wählst du oben im Build-Menü **Freie Skillwahl** statt eines Nova-Profils. Wähle neben der Klasse eine Fertigkeit, passe bei Bedarf die **Gewichtung** an und klicke auf **Beste Ausrüstung simulieren**.
+
+![Klasse und Skill wählen, Gewichte einstellen, Ausrüstung suchen und Skillstufen vergleichen](docs/classes.png)
+
+Die Theoriefigur auf Stufe 90 erhält im freien Modus Punkte im Hauptskill und dessen Voraussetzungen. Eine andere Skillwahl verteilt diese Punkte neu. Bei Spielstandkopien gelten die gespeicherte Klasse, die Attribute und die erlernten Skills. **Zur Theorie** verlässt den Spielstandvergleich. Ein Klassenwechsel setzt Gewichtung und Ausrüstung zurück.
+
+- Die Suche prüft Klasse, Stufe und Grundattribute. Sie vergleicht in zwei Durchläufen einzelne Wechsel und kann Kombinationen übersehen, die mehrere gleichzeitige Wechsel benötigen. Zweihandwaffen legen den Schild ab. Zwei Waffen und Kombinationen mit Köchern werden nicht gesucht.
+- Für Waffenangriffe und ausgewählte direkte Angriffe vergleicht das allgemeine Modell zehn Sekunden mit einem Treffer pro Sekunde und Ziel. Es nutzt tabellarischen Schaden und Manakosten. Waffenangriff und Hieb treffen einen Gegner. Synergien, Geschwindigkeitsstufen, Diener, Auslöser und komplexe Skilleffekte fehlen. Die Werte dienen dem Ausrüstungsvergleich.
+- Bei Skills mit **Stufe** vergleicht die Suche Skillstufe und Überleben. Das DPS-Feld bleibt leer. Im Beispiel steigt „Skelett erwecken“ von Stufe 25 auf 58. Der Schaden der Skelette wird nicht geschätzt.
+- **NovaOrb** und **NovaES** behalten ihre eigene Zauber- und Manasimulation. Der Kommandozeilenplaner bleibt auf diese beiden Builds ausgelegt.
+
 ## Anleitung in Bildern
 
 Die sechs Screenshots zeigen die Theoriefigur NovaOrb auf Stufe 90 mit ReimaginedKaan5x. Klicke auf ein Bild, um es zu vergrößern.
@@ -94,7 +107,7 @@ Die Schätzung berücksichtigt 13 ausgewählte Gegner auf Normal, Alptraum und H
 | Andere Mods | Lose Tabellen im üblichen Ordneraufbau können die Basistabellen überschreiben. Abweichende Formeln, Klassen, Rezepte und Dateiformate können inkompatibel sein. |
 | Installation | Unterstützt statische Archive mit `data/.build.config` und passenden `.data`-Dateien oder bereits lokal verfügbare lose Tabellen in `data/global/excel`. Ohne lokale Grafiken gibt es eine vereinfachte Anzeige. Andere Archivformate und gepackte Moddateien werden nicht direkt gelesen. |
 | Plattformen | Linux getestet. Windows-Startskript enthalten, Windows und Battle.net nicht verifiziert. |
-| Simulation | Zauberin mit Nova, Frostsphäre oder Energieschild, Einhandwaffe und Schild. Theorieprofile auf Stufe 90. Andere Klassen haben eine Leseansicht. |
+| Simulation | Ausrüstungs- und Skillvergleich für alle acht Klassen. NovaOrb und NovaES nutzen ihr eigenes Kampfmodell. |
 
 Die Simulation nimmt zehn Sekunden, 25 Bilder/s, einen oder sechs Gegner mit 50 % Resistenz und 80 eingehenden Blitzschaden/s an. Sie schätzt die Trefferzahl der Frostsphäre. Eigene Widerstände beginnen bei −70. Die Schadenswerte sind Modellrechnungen. Söldner, Charms, Zweitwaffen, zufällige Fertigkeiten, Sonderaffixe und ausgelöste Effekte sind nicht vollständig berechnet. Auren und Auslöser lassen sich als Auswahlkriterien gewichten. Der theoretische Vergleich verwendet jeweils den ersten Tabellenwert. Automatische Rezeptketten im Kommandozeilenplaner sind auf die unterstützten Kaan5x-Rezepte beschränkt.
 

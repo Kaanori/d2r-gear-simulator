@@ -17,6 +17,19 @@ The simulator reads tables and artwork from your installation. It runs offline a
 
 English is the default. For German, run `start.bat --lang de` in Windows Command Prompt or `sh start.sh --lang de` on Linux. You can also set `D2R_LANG=de`.
 
+## Choose a class and skill
+
+Use the dropdown above the equipment slots to select **Amazon, Sorceress, Necromancer, Paladin, Barbarian, Druid, Assassin or Warlock**. For a Sorceress, select **Choose skill** in the build menu to leave the Nova presets. Pick a skill beside the class name, adjust **Weights** and click **Find best gear**.
+
+![Select a class and skill, set weights, search for gear and compare skill levels](docs/en/classes.png)
+
+Level 90 theory characters in this mode start with a primary skill and its prerequisites. Changing the skill reallocates those points. Importing a save uses its class, attributes and learned skills instead. **Theory mode** leaves the save comparison. Class changes reset weights and proposed gear.
+
+- The search checks class, level and base attributes. It tries individual slot changes in two passes and may miss combinations that need several changes at once. Two-handed weapons clear the shield slot. The search does not build dual-wield or quiver combinations.
+- The general model compares basic weapon attacks and selected direct damage skills at one event per second for ten seconds. It uses table damage and mana costs, assumes a hit on each target for skill comparisons and omits synergies, attack and cast speed breakpoints, pets, triggers and complex skill effects. Basic attacks and Bash hit one enemy. The values are estimates for comparing equipment.
+- Skills marked **Level** use skill levels and survival. DPS is left blank. In the example, the search raises Raise Skeleton from level 25 to 58 without estimating skeleton damage.
+- **NovaOrb** and **NovaES** retain their separate cast and mana simulation. The command-line planner still targets these two builds.
+
 ## Screenshot guide
 
 The examples use a level 90 NovaOrb theory build with ReimaginedKaan5x. Click any screenshot to enlarge it.
@@ -76,7 +89,7 @@ Estimates cover repeat solo kills of 13 selected enemies on Normal, Nightmare an
 | Other mods | Loose tables in the usual folder structure can override base tables. Custom formulas, classes, recipes or file formats may be incompatible. |
 | Game data | Supports static archives with `data/.build.config` and matching `.data` files, or loose tables in `data/global/excel`. Missing artwork uses a simplified display. Other archive formats and packed mods are unsupported. |
 | Platforms | Tested on Linux. Windows launcher included. Windows and Battle.net installations remain unverified. |
-| Builds | Sorceress with Nova, Frozen Orb or Energy Shield, a one-handed weapon and a shield. Theory builds start at level 90. Other classes are view-only. |
+| Builds | Gear and skill comparisons for all eight classes. NovaOrb and NovaES use their own combat model. |
 
 The model simulates ten seconds at 25 frames per second against one or six enemies with 50% resistance. It assumes 80 incoming lightning damage per second and starting character resistances of −70. Frozen Orb hit counts are estimates.
 

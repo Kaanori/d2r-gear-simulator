@@ -1,6 +1,5 @@
 #!/usr/bin/python3 -B
 """Lokaler Ausrüstungsvergleich mit der Figurenansicht für Diablo II Resurrected."""
-from view.lang import tr
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -16,7 +15,9 @@ from simulator import Model, properties, BUILDS
 from game import Game
 from planner import catalog, optimize
 from view import theme
-from charakter import Character, Sheet
+from charakter import Character, Sheet, skills
+import heroes
+from heroes import tr, Bonuses
 from balken import Bars
 import spielstand
 from gewichtung import Editor, Objective, DEFAULT
@@ -126,7 +127,7 @@ class Window(QMainWindow):
         self.open_button.clicked.connect(self.open_save)
         top.addWidget(self.open_button)
         self.theory=QPushButton(tr('Zur Theorie','Theory mode'))
-        self.theory.clicked.connect(lambda:self.load_profile(None))
+        self.theory.clicked.connect(lambda:self.switch_class(self.classes.currentIndex()))
         self.theory.hide()
         top.addWidget(self.theory)
         self.tree_button=QPushButton(tr('Skillbaum','Skill tree'))
@@ -135,11 +136,13 @@ class Window(QMainWindow):
         top.addStretch()
         self.build=QComboBox()
         self.build.addItems(list(BUILDS))
+        self.build.addItem(tr('Freie Skillwahl','Choose skill'))
         self.target=QComboBox()
         self.target.addItems([tr('Einzelziel','Single target'),tr('Gruppe (6)','Group (6)')])
         for widget in (self.build,self.target):
             top.addWidget(widget)
-            widget.currentIndexChanged.connect(self.render)
+            widget.currentIndexChanged.connect(self.change_build if widget is self.build else self.render)
+        self.default_weights=DEFAULT.copy()
         self.weights=DEFAULT.copy()
         self.weight_button=QPushButton(tr('Gewichtung','Weights'))
         self.weight_button.clicked.connect(self.edit_weights)
@@ -175,6 +178,22 @@ class Window(QMainWindow):
         self.doll.setCursor(Qt.CursorShape.PointingHandCursor)
         self.doll.chosen.connect(self.select)
         armor.add(self.doll)
+        self.classes=QComboBox()
+        self.classes.addItems(skills.KINDS)
+        self.classes.setCurrentIndex(1)
+        self.classes.setAccessibleName(tr('Klasse · Theorie','Class · Theory'))
+        self.classes.setToolTip(tr('Klasse auswählen für eine Theoriefigur auf Stufe 90','Choose a class for a level 90 theory character'))
+        self.classes.currentIndexChanged.connect(self.switch_class)
+        self.attack=QComboBox()
+        self.attack.setMinimumContentsLength(12)
+        self.attack.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.attack.setAccessibleName(tr('Angriff für Modellvergleich','Attack for comparison'))
+        self.attack.hide()
+        self.attack.currentIndexChanged.connect(self.change_attack)
+        selector=box(QHBoxLayout,6)
+        selector.addWidget(self.classes,1)
+        selector.addWidget(self.attack,1)
+        left.addLayout(selector)
         left.addWidget(armor)
         self.bars=Bars()
         left.addWidget(self.bars,1)
@@ -252,42 +271,95 @@ class Window(QMainWindow):
             except Exception as e:
                 QMessageBox.warning(self,tr('Spielstand konnte nicht geladen werden','Could not load save'),str(e))
 
+    def change_build(self):
+        if self.build.currentIndex()==2:
+            self.switch_class(1)
+        elif self.model.generic and self.classes.currentIndex()==1:
+            self.load_profile(None)
+        else:
+            self.render()
+
+    def switch_class(self,kind):
+        QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+        try:
+            self.load_profile(None if kind==1 and self.build.currentIndex()!=2 else heroes.theory(self.model,kind))
+        finally:
+            QApplication.restoreOverrideCursor()
+
+    def change_attack(self):
+        heroes.choose(self)
+        self.weight_button.setText(tr('Gewichtung','Weights') if self.weights==self.default_weights else tr('Gewichtung ✓','Weights ✓'))
+        self.render()
+
     def load_profile(self,p):
-        character=Character(self.model,self.art,p['kind'] if p else 1)
-        items=self.original_items.copy()
-        info=self.original_info.copy()
-        initial=self.start.copy()
+        kind=p['kind'] if p else 1
+        character=Character(self.model,self.art,kind)
         if p:
             p['hard']={k:n for k,n in zip(character.keys,p['points']) if n}
-            saved=spielstand.equipment(p,self.model,POSITIONS)
+        saved=spielstand.equipment(p,self.model,POSITIONS) if p else {}
+        heroes.setup(self.model,p,character)
+        if self.model.generic:
+            entries,_=catalog(self.model)
+            bonus=Bonuses(self.model)
+            items={e['id']:heroes.decorate(self.model,it,bonus) for e,it in entries}
+            items.update({k:heroes.decorate(self.model,it,bonus) for k,it in saved.items()})
             initial=list(saved)
-            items={k:it for k,it in items.items() if p['kind']==1 and it[5]['level']<=p['level']}
-            for uid,it in list(items.items()):
-                if it[1]['mana/lvl'] or it[1]['hp/lvl']:
-                    bonuses=it[1].copy()
-                    for _,prop,param,lo,hi in properties(it[2],'t1' if uid.startswith('runes:') else ''):
-                        if prop in ('mana/lvl','hp/lvl'):
-                            bonuses[prop]=p['level']*int(param)//8
-                    items[uid]=(it[0],bonuses,*it[2:])
+            if p.get('theory'):
+                for i,base in enumerate(('armor:cap',None,'armor:qui','armor:lbl','armor:lbt','armor:lgl',None,'armor:buc')):
+                    if base in items and items[base][0]==POSITIONS[i]:
+                        initial[i]=base
+                weapon='weapons:'+heroes.WEAPON[kind]
+                if weapon in items:
+                    initial[6]=weapon
+            from collections import Counter
+            items['empty:7']=('shield',Counter(),{},Counter(),[],dict(base='',level=0,str=0,dex=0))
             info={k:self.describe(k,it) for k,it in items.items()}
-            items.update(saved)
-            info.update({k:self.describe(k,it) for k,it in saved.items()})
+        else:
+            items=self.original_items.copy()
+            info=self.original_info.copy()
+            initial=self.start.copy()
+            if p:
+                initial=list(saved)
+                items={k:it for k,it in items.items() if it[5]['level']<=p['level']}
+                for uid,it in list(items.items()):
+                    if it[1]['mana/lvl'] or it[1]['hp/lvl']:
+                        bonuses=it[1].copy()
+                        for _,prop,param,lo,hi in properties(it[2],'t1' if uid.startswith('runes:') else ''):
+                            if prop in ('mana/lvl','hp/lvl'):
+                                bonuses[prop]=p['level']*int(param)//8
+                        items[uid]=(it[0],bonuses,*it[2:])
+                info={k:self.describe(k,it) for k,it in items.items()}
+                items.update(saved)
+                info.update({k:self.describe(k,it) for k,it in saved.items()})
         self.character.deleteLater()
         self.character=character
         self.extra_mf=0
-        self.model.profile=p
         self.items,self.info,self.initial=items,info,initial
-        self.caption.setText(tr(f"{p['name']}  ·  Stufe {p['level']}  ·  Kopie",f"{p['name']}  ·  Level {p['level']}  ·  Copy") if p else tr('Zauberin  ·  Stufe 90  ·  Theorie','Sorceress  ·  Level 90  ·  Theory'))
-        self.theory.setVisible(bool(p))
-        combat=not p or p['kind']==1
-        self.metrics.setVisible(combat)
-        self.target.setVisible(combat)
-        self.build.setVisible(not p)
+        self.classes.blockSignals(True)
+        self.classes.setCurrentIndex(kind)
+        self.classes.blockSignals(False)
+        self.classes.setVisible(not p or bool(p.get('theory')))
+        if p and not p.get('theory'):
+            self.caption.setText(f"{p['name']} · {skills.KINDS[kind]} · {p['level']} · "+tr('Kopie','Save'))
+        else:
+            self.caption.setText(skills.KINDS[kind]+tr(' · Stufe 90 · Theorie',' · Level 90 · Theory'))
+        self.theory.setVisible(bool(p and not p.get('theory')))
+        self.metrics.setVisible(True)
+        self.target.setVisible(True)
+        self.build.blockSignals(True)
+        if self.build.currentIndex()==2 and (not p or kind!=1 or not p.get('theory')):
+            self.build.setCurrentIndex(0)
+        self.build.blockSignals(False)
+        self.build.setVisible(not p or (kind==1 and bool(p.get('theory'))))
+        self.default_weights=DEFAULT.copy()
+        self.weights=DEFAULT.copy()
+        self.weight_button.setText(tr('Gewichtung','Weights'))
         self.suggestions=None
-        self.weight_button.setEnabled(combat)
-        self.suggest.setEnabled(combat and (not p or bool(p['hard'].get('Nova'))))
-        self.suggest.setToolTip(tr('Theoretische Katalogsuche für die angezeigte Figur','Search theoretical gear for this character') if self.suggest.isEnabled()
-                                else tr('Nur für Zauberinnen mit Nova verfügbar','Requires a Sorceress with Nova'))
+        self.weight_button.setEnabled(True)
+        self.suggest.setEnabled(True)
+        self.suggest.setToolTip(tr('Theoretische Katalogsuche für die angezeigte Figur','Search theoretical gear for this character'))
+        heroes.attacks(self)
+        self.grid.itemAtPosition(0,2).widget().setText(tr('Treffer / 10 s','Hits / 10 s') if self.model.generic else METRICS[2][1])
         self.reset()
 
     def describe(self,uid,item):
@@ -306,10 +378,12 @@ class Window(QMainWindow):
             sockets=[self.model.base[c][1]['name'] for c in r['source']['sockets']]
         lines=[tr(f"Stufe {meta['level']} · Stärke {meta['str']} · Geschick {meta['dex']}",f"Level {meta['level']} · Strength {meta['str']} · Dexterity {meta['dex']}")]
         data=self.model.base[base][1]
+        if data.get('2handed')=='1':
+            data=dict(data,mindam=data.get('2handmindam','0'),maxdam=data.get('2handmaxdam','0'))
         for lo,hi,title in [('minac','maxac',tr('Basisverteidigung','Base defense')),('mindam','maxdam',tr('Basisschaden','Base damage'))]:
             if lo in data and hi in data and data[hi]!='0':
                 lines.append(f'{title} {data[lo]}–{data[hi]}')
-        lines.extend(f'{v:+} {TEXT.get(k,k)}' for k,v in s.items() if v)
+        lines.extend(f'{v:+} {TEXT.get(k,k)}' for k,v in s.items() if v and not k.startswith('type:'))
         if 'source' in r:
             lines=r['lines'] or [base_name]
         if 'set' in r:
@@ -377,7 +451,10 @@ class Window(QMainWindow):
                 carry=self.items[uid][2].get('carry1')
                 allowed=not carry or carry!=self.items[new[17-i]][2].get('carry1')
         p=self.model.profile
-        if p and uid and not uid.startswith('save:'):
+        if uid and self.model.generic:
+            new=heroes.swap(self,self.gear,i,uid)
+            allowed=heroes.allowed(self,new)
+        elif p and uid and not uid.startswith('save:'):
             req=self.items[uid][5]
             others=self.model.total([self.items[x] for j,x in enumerate(new) if j!=i])
             attrs=self.model.attributes(others,build)
@@ -413,6 +490,13 @@ class Window(QMainWindow):
         self.comparison.setText((tr('Vorschau   ·   ','Preview   ·   ')+'  ·  '.join(changes) if changes else tr('Charakterwerte der Vorschau','Character preview')) if new!=self.gear else tr('Angelegte Ausrüstung','Equipped gear'))
 
         for k,(value,delta) in self.numbers.items():
+            if self.model.generic and self.model.rank_only and k in ('frames','dps'):
+                value.setText('—')
+                delta.setText(' ')
+                delta.setToolTip('')
+                continue
+            if self.model.generic and k=='frames':
+                k='events'
             value.setText(fmt(now[k]))
             d=round(after[k]-now[k],2)
             delta.setText((('+' if d>0 else '')+fmt(d)) if d else ' ')
@@ -428,8 +512,20 @@ class Window(QMainWindow):
              tr('Keine Änderung der berechneten Kampfwerte.','No change to the simulated combat stats.') if self.equip.isEnabled() and now==after and not changes and before==panel.levels else
              tr('Vorschau mit diesem Gegenstand. Die farbigen Werte zeigen die Änderung.','Item preview. Colored values show the difference.') if self.equip.isEnabled()
              else tr('Platz anklicken und einen Gegenstand auswählen. Maus über dem Bild zeigt die Werte.','Click a slot to compare items. Hover over an equipped item to see its stats.')))
-        if p and p['kind']!=1:
-            self.status.setText(tr('Spielstand · Ausrüstung und Fertigkeiten. Kampfvergleich bisher nur für Zauberinnen.','Save file · Equipment and skills. Combat comparison is available for Sorceresses only.'))
+        if self.model.generic:
+            self.casts.setText(tr('Modell · 1 Treffer/s je Ziel · keine Synergien, Diener oder Auslöser','Model · 1 hit/s per target · excludes synergies, pets and triggers') if after['usable'] else tr('Unpassende Waffe für diesen Skill','Incompatible weapon for this skill'))
+            if self.model.rank_only:
+                self.casts.setText(tr('Skillstufe und Überleben · Schaden dieses Skills nicht modelliert','Skill level and survival · damage for this skill is not modeled'))
+            if self.model.rank_only:
+                self.target.hide()
+            else:
+                self.target.show()
+            if not allowed:
+                self.status.setText(tr('Anforderungen oder Belegung der Hände prüfen.','Check item requirements and hand slots.'))
+            elif new[7]!=self.gear[7] and i==6:
+                self.status.setText(tr('Zweihandwaffe · Schild wird abgelegt.','Two-handed weapon · removes the shield.'))
+            elif p.get('theory'):
+                self.status.setText(tr('Theorie · Hauptskill und Voraussetzungen gesetzt · weitere Skillpunkte frei. Attribute ohne Ausrüstungsboni geprüft.','Theory · primary skill and prerequisites allocated · other points unspent. Requirements use base attributes.'))
         elif p:
             self.status.setText(tr('Kopie · Ohne Charms · ','Save copy · Charms excluded · ')+self.status.text())
         if not uid:
@@ -456,7 +552,7 @@ class Window(QMainWindow):
             block(tr('Ersetzt','Replaces'),[self.info[self.gear[i]].name])
         if obj.sockets:
             block(tr('Runenfolge','Rune order'),[' → '.join(n.replace(' Rune','') for n in obj.sockets)])
-        block(tr('Im Modell','Included in simulation'),[f'{v:+}  {TEXT.get(k,k)}' for k,v in s.items() if v])
+        block(tr('Im Modell','Included in simulation'),[f'{v:+}  {TEXT.get(k,k)}' for k,v in s.items() if v and not k.startswith('type:')])
         if 'set' in r:
             pieces={k for k in new if self.items[k][2].get('set')==r['set']}
             without=self.model.total([self.items[k] for k in new])
@@ -474,7 +570,7 @@ class Window(QMainWindow):
 
     def apply(self):
         if self.equip.isEnabled():
-            self.gear[self.doll.selected]=self.preview
+            self.gear=self.drop_gear.copy()
             self.select(self.doll.selected)
 
     def reset(self):
@@ -486,12 +582,26 @@ class Window(QMainWindow):
         if editor.exec():
             self.weights=editor.values()
             self.suggestions=None
-            self.weight_button.setText(tr('Gewichtung','Weights') if self.weights==DEFAULT else tr('Gewichtung ✓','Weights ✓'))
+            self.weight_button.setText(tr('Gewichtung','Weights') if self.weights==self.default_weights else tr('Gewichtung ✓','Weights ✓'))
             self.status.setText(tr('Gewichtung übernommen. „Beste Ausrüstung simulieren“ startet die Suche.','Weights applied. Click Find best gear to run the search.'))
         editor.deleteLater()
 
     def recommend(self):
         if not self.suggest.isEnabled():
+            return
+        if self.model.generic:
+            QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+            try:
+                gear,old,best=heroes.search(self,Objective(self))
+            finally:
+                QApplication.restoreOverrideCursor()
+            self.gear=gear
+            self.select(0)
+            output=(' · '+self.model.attack_label+' '+str(old[1]['rank'])+' → '+str(best[1]['rank']) if self.model.rank_only else
+                    ' · DPS '+fmt(old[1]['dps'])+' → '+fmt(best[1]['dps']))
+            self.status.setText(tr('Theoriesuche · Wertung ','Theory search · Score ')+fmt(old[0][1])+' → '+fmt(best[0][1])+
+                output+tr(' · Restleben ',' · Life left ')+
+                fmt(old[1]['resthp'])+' → '+fmt(best[1]['resthp']))
             return
         profile=self.model.profile
         build=self.build.currentText()
